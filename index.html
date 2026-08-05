@@ -1,0 +1,3784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⛰ 修仙学记 · 修炼打卡</title>
+<style>
+  /* ===== 修仙古风风格（v5：精值条→雷达图→时钟→记录） ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "STKaiti", "KaiTi", "楷体", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #141a2e 0%, #1c2540 45%, #2a1f2e 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px 12px;
+  }
+
+  .container {
+    background: linear-gradient(180deg, #fbf5e9 0%, #f3e8d4 100%);
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(10, 14, 30, 0.55);
+    border: 2px solid #b8860b;
+    padding: 12px 14px 16px;
+    width: 400px;
+    text-align: center;
+    position: relative;
+    max-width: 96vw;
+  }
+
+  .container::before {
+    content: "✦ ✦ ✦";
+    position: absolute;
+    top: 5px; left: 0; right: 0;
+    font-size: 9px;
+    color: #c8a06a;
+    letter-spacing: 12px;
+  }
+
+  h1 {
+    color: #5d3a1a;
+    font-size: 20px;
+    letter-spacing: 4px;
+    margin-top: 4px;
+    text-shadow: 1px 1px 2px rgba(200,160,100,0.3);
+  }
+  .subtitle {
+    color: #9a7448;
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  /* ===== ① HP(心力·蓝) / MP(精力·绿) 独立状态条 ===== */
+  .jing-panel {
+    background: #fffaf2;
+    border: 2px solid #d4b483;
+    border-radius: 11px;
+    padding: 7px 10px 6px;
+    margin-bottom: 7px;
+    box-shadow: inset 0 1px 6px rgba(150,100,50,0.08);
+  }
+  .jing-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .jing-label { font-size: 13px; font-weight: bold; color: #5d3a1a; letter-spacing: 1px; }
+  .jing-time {
+    font-family: Consolas, monospace;
+    font-size: 14px; font-weight: bold;
+    color: #4a7a4a;
+    letter-spacing: 1px;
+  }
+  .jing-mode {
+    margin-left: auto;
+    font-size: 10px;
+    color: #9a7448;
+    background: #f3e6d0;
+    border-radius: 7px;
+    padding: 1px 7px;
+    letter-spacing: 1px;
+  }
+  .jing-mode.working { color: #8c3b1e; background: #f7e3d8; }
+  .jing-mode.resting { color: #3d6b3d; background: #e4efdf; }
+  .jing-track {
+    height: 14px;
+    background: #ead9bd;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #d4b483;
+  }
+  .jing-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 8px;
+    transition: width 0.5s linear, background 0.6s;
+    background: linear-gradient(90deg, #6d9d6d, #4a7a4a);
+  }
+  .jing-fill.warn { background: linear-gradient(90deg, #e0b64f, #c99a1e); }
+  .jing-fill.danger { background: linear-gradient(90deg, #e0654a, #c0392b); }
+  .jing-track.blink { animation: jingBlink 0.8s infinite; }
+  @keyframes jingBlink { 50% { opacity: 0.35; } }
+  .jing-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 9px;
+    letter-spacing: 1px;
+    cursor: default;
+  }
+  .badge-realm {
+    background: linear-gradient(180deg, #f0d9a8, #d9b878);
+    color: #5d3a1a;
+    border: 1px solid #b8860b;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .badge-coin {
+    background: linear-gradient(180deg, #fdf0c8, #f2d98c);
+    color: #7a5c00;
+    border: 1px solid #d4a017;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .jing-limit { font-size: 12px; color: #9a7448; margin-left: auto; }
+
+  /* ===== ② 五维能力雷达图 + 桌宠道身 ===== */
+  .radar-panel {
+    background: #fffaf2;
+    border: 2px solid #d4b483;
+    border-radius: 11px;
+    padding: 8px 10px 7px;
+    margin-bottom: 8px;
+  }
+  .radar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+  .radar-head h3 { color: #5d3a1a; font-size: 15px; letter-spacing: 2px; }
+  .radar-xp { color: #9a7448; font-size: 11px; letter-spacing: 1px; }
+  .radar-xp b { color: #a0713f; font-size: 12px; }
+  .radar-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  #radarCanvas { display: block; margin: 0 auto; max-width: 100%; }
+  /* 桌宠：用户画的透明底小人，古风相框 */
+  .pet-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .pet-img {
+    width: 108px;
+    height: auto;
+    display: block;
+    border-radius: 14px;
+    border: 2px solid #d4b483;
+    background: radial-gradient(circle at 50% 30%, rgba(255,250,242,0.9), rgba(243,230,208,0.35));
+    box-shadow: 0 4px 14px rgba(150,100,50,0.25), inset 0 0 18px rgba(200,160,100,0.25);
+    animation: petFloat 4s ease-in-out infinite;
+    cursor: default;
+  }
+  @keyframes petFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .pet-label {
+    font-size: 10px;
+    color: #9a7448;
+    letter-spacing: 2px;
+    background: #f7eeda;
+    border-radius: 8px;
+    padding: 1px 8px;
+    border: 1px solid #e0cba8;
+  }
+  /* 升仙契机按钮 */
+  .ascend-btn {
+    margin-top: 6px;
+    font-size: 12px;
+    padding: 4px 14px;
+    letter-spacing: 2px;
+    border: 1.5px solid #b8860b;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #f7eeda, #ead9bd);
+    color: #7a5c00;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .ascend-btn.ready {
+    background: linear-gradient(180deg, #f0d9a8, #d9b878);
+    color: #5d3a1a;
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(184,134,11,0.35);
+  }
+  .ascend-btn.ready:hover { transform: translateY(-1px); }
+  .ascend-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #ece3d0;
+    color: #9a8a6a;
+    border-color: #d4cbb2;
+  }
+  .ascend-hint {
+    font-size: 10.5px;
+    color: #b08050;
+    margin-top: 3px;
+    line-height: 1.5;
+    min-height: 14px;
+  }
+  .ascend-hint b { color: #a84a35; }
+  .skill-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 10px;
+    font-size: 11px;
+    color: #6b4a26;
+    margin-top: 3px;
+  }
+  .skill-legend span { white-space: nowrap; }
+  .skill-legend b { color: #a0713f; font-family: Consolas, monospace; }
+
+  /* ===== ③ 时钟 + 输入 ===== */
+  .clock {
+    font-family: "Consolas", monospace;
+    font-size: 28px;
+    font-weight: bold;
+    color: #8c3b1e;
+    background: linear-gradient(180deg, #fdf6ec, #f3e6d0);
+    border: 2px solid #c8a06a;
+    border-radius: 12px;
+    padding: 5px 12px 3px;
+    margin: 0 auto 8px;
+    width: 230px;
+    box-shadow: inset 0 2px 8px rgba(150,100,50,0.15);
+    letter-spacing: 2px;
+  }
+  .clock .date { font-size: 11px; color: #9a7448; letter-spacing: 1px; display: block; margin-top: 1px; font-family: "Microsoft YaHei", sans-serif; }
+  .clock .realtime { font-size: 10px; color: #b08a58; letter-spacing: 1px; display: block; margin-top: 0; font-family: "Microsoft YaHei", sans-serif; }
+
+  .input-area { display: flex; gap: 8px; margin-bottom: 7px; }
+  .input-area input {
+    flex: 1;
+    padding: 8px 11px;
+    font-size: 13px;
+    font-family: inherit;
+    border: 2px solid #c8a06a;
+    border-radius: 9px;
+    background: #fffaf2;
+    color: #5d3a1a;
+    outline: none;
+  }
+  .input-area input:focus { border-color: #a0713f; box-shadow: 0 0 0 3px rgba(160,113,63,0.15); }
+  .input-area input::placeholder { color: #c8b296; }
+
+  /* 任务分类识别区 */
+  .classify-area {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: #f7eeda;
+    border: 2px dashed #c8a06a;
+    border-radius: 9px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #5d3a1a;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .classify-area .cls-text { flex: 1 1 auto; min-width: 170px; }
+  .classify-area .cls-text b { color: #8c3b1e; }
+  .mini-btn {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1.5px solid #c8a06a;
+    background: #fffaf2;
+    color: #5d3a1a;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .mini-btn:hover { background: #f3e6d0; }
+  .mini-btn.primary { background: linear-gradient(180deg, #6d9d6d, #4a7a4a); color: #fdfcf8; border-color: #4a7a4a; }
+  .mini-btn.primary:hover { transform: translateY(-1px); }
+
+  /* 按钮 */
+  .btn-area { display: flex; gap: 8px; justify-content: center; margin-bottom: 9px; }
+  .btn {
+    flex: 1;
+    padding: 8px 0;
+    font-size: 14px;
+    font-family: inherit;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: bold;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-start { background: linear-gradient(180deg, #6d9d6d, #4a7a4a); color: #fdfcf8; box-shadow: 0 4px 10px rgba(74,122,74,0.3); }
+  .btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(74,122,74,0.4); }
+  .btn-stop { background: linear-gradient(180deg, #c96f5a, #a84a35); color: #fdfcf8; box-shadow: 0 4px 10px rgba(168,74,53,0.3); }
+  .btn-stop:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(168,74,53,0.4); }
+  .btn-rest { background: linear-gradient(180deg, #e0b64f, #c99a1e); color: #fffdf5; box-shadow: 0 4px 10px rgba(201,154,30,0.3); }
+  .btn-rest:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(201,154,30,0.4); }
+
+  .status {
+    font-size: 12px;
+    color: #5d3a1a;
+    margin-bottom: 10px;
+    min-height: 20px;
+    padding: 6px;
+    background: #faf3e6;
+    border-radius: 8px;
+    border-left: 4px solid #c8a06a;
+    line-height: 1.5;
+  }
+  .status.learning { border-left-color: #4a7a4a; color: #3d6b3d; }
+  .status.done { border-left-color: #a84a35; color: #8c3b1e; }
+
+  /* ===== ④ 今日记录 ===== */
+  .records { text-align: left; }
+  .records h3 {
+    color: #5d3a1a;
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    border-bottom: 2px solid #e0cba8;
+    padding-bottom: 3px;
+  }
+  .records-list {
+    max-height: 150px;
+    overflow-y: auto;
+    background: #fffaf2;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    color: #6b4a26;
+  }
+  .record-item {
+    padding: 4px 2px;
+    border-bottom: 1px dashed #e5d5bb;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .record-item:last-child { border-bottom: none; }
+  .record-item.rec-rest { color: #3d6b3d; }
+  .record-item.rec-trial { color: #7a5c00; }
+  .record-time { color: #9a7448; font-family: Consolas, monospace; font-size: 11px; flex-shrink: 0; }
+  .record-task { color: #5d3a1a; text-align: right; }
+  .record-item.rec-rest .record-task { color: #3d6b3d; }
+  .record-item.rec-trial .record-task { color: #7a5c00; }
+  .rec-gain { color: #a0713f; font-size: 11px; }
+  .empty { color: #b89e7c; text-align: center; padding: 10px; }
+
+  .total {
+    margin-top: 8px;
+    padding: 7px;
+    background: linear-gradient(180deg, #f3e6d0, #ead9bd);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #5d3a1a;
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+  .total span { color: #a84a35; font-size: 16px; }
+
+  /* ===== 统计图表（保留：条状图 + 盘状图） ===== */
+  .stats { margin-top: 10px; text-align: left; }
+  .stats h3 {
+    color: #5d3a1a;
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    border-bottom: 2px solid #e0cba8;
+    padding-bottom: 3px;
+  }
+  .stats-grid { display: flex; gap: 8px; align-items: stretch; }
+  .stat-card {
+    flex: 1;
+    min-width: 0;
+    background: #fffaf2;
+    border: 2px solid #e0cba8;
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+  .stat-card h4 { font-size: 13px; color: #8c3b1e; letter-spacing: 1px; margin-bottom: 6px; text-align: center; }
+  .stats-empty { color: #b89e7c; text-align: center; padding: 12px 6px; font-size: 12px; letter-spacing: 1px; }
+  .bar-chart { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 3px; border-radius: 6px; transition: background 0.15s; }
+  .bar-row:hover { background: #f3e6d0; }
+  .bar-label { flex: 0 0 40px; font-size: 11px; color: #5d3a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+  .bar-track { flex: 1; height: 11px; background: #f0e2c8; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: filter 0.15s; }
+  .bar-row:hover .bar-fill { filter: brightness(1.1); }
+  .bar-value { flex: 0 0 44px; font-size: 10px; color: #9a7448; text-align: right; font-family: Consolas, monospace; }
+  .donut-wrap { text-align: center; }
+  .donut-svg { width: 100%; max-width: 110px; height: auto; display: block; margin: 0 auto; }
+  .donut-slice { cursor: pointer; transition: opacity 0.15s; }
+  .donut-slice:hover { opacity: 0.72; }
+  .donut-center-text { font-family: "STKaiti", "KaiTi", "楷体", "Microsoft YaHei", sans-serif; }
+  .donut-center-total { font-size: 15px; font-weight: bold; fill: #a84a35; }
+  .donut-center-label { font-size: 10px; fill: #9a7448; letter-spacing: 2px; }
+  .donut-legend { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 3px 8px; justify-content: center; }
+  .legend-item { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: #6b4a26; cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: background 0.15s; }
+  .legend-item:hover { background: #f3e6d0; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(120,80,30,0.35); flex-shrink: 0; }
+
+  #chartTooltip {
+    position: fixed; pointer-events: none; z-index: 9999;
+    background: rgba(40, 30, 15, 0.95); color: #fdf6ec;
+    font-size: 12px; line-height: 1.6; padding: 7px 11px;
+    border-radius: 8px; border: 1px solid #c8a06a;
+    box-shadow: 0 4px 12px rgba(20, 10, 0, 0.4);
+    white-space: nowrap; letter-spacing: 1px; display: none;
+  }
+  #chartTooltip .tt-task { font-weight: bold; font-size: 13px; }
+  #chartTooltip .tt-time { color: #f0d9a8; }
+
+  /* ===== 模态（自我评价 / 试炼 / 突破 / 校正 / 商店） ===== */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(15, 12, 30, 0.62);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px;
+    backdrop-filter: blur(2px);
+  }
+  .modal-mask.show { display: flex; }
+  .modal-card {
+    background: linear-gradient(180deg, #fdf8ec, #f2e6cf);
+    border: 3px solid #b8860b;
+    border-radius: 18px;
+    padding: 22px 24px;
+    width: 420px;
+    max-width: 96vw;
+    max-height: 86vh;
+    overflow-y: auto;
+    text-align: center;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.5);
+    animation: modalPop 0.25s ease;
+  }
+  @keyframes modalPop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-card h3 { color: #5d3a1a; font-size: 20px; letter-spacing: 3px; margin-bottom: 10px; }
+  .modal-card .modal-sub { color: #9a7448; font-size: 13px; margin-bottom: 12px; line-height: 1.6; }
+  .modal-hint { color: #b89e7c; font-size: 12px; margin-top: 12px; letter-spacing: 1px; }
+
+  /* 自我评价按钮 */
+  .eval-btns { display: flex; gap: 10px; margin-top: 6px; }
+  .eval-btn {
+    flex: 1;
+    padding: 14px 6px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: all 0.18s;
+    line-height: 1.5;
+  }
+  .eval-btn small { display: block; font-size: 11px; font-weight: normal; opacity: 0.85; margin-top: 3px; }
+  .eval-btn.high { background: #e4efdf; color: #3d6b3d; border-color: #6d9d6d; }
+  .eval-btn.mid  { background: #f7eeda; color: #7a5c00; border-color: #d4a017; }
+  .eval-btn.low  { background: #f7e3d8; color: #8c3b1e; border-color: #c96f5a; }
+  .eval-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(90,60,20,0.25); }
+
+  /* 试炼 */
+  .trial-info {
+    background: #fffaf2;
+    border: 2px dashed #c8a06a;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    text-align: left;
+    font-size: 14px;
+    color: #5d3a1a;
+    line-height: 1.8;
+  }
+  .trial-info .t-name { font-size: 17px; font-weight: bold; color: #8c3b1e; }
+  .trial-reward {
+    background: #f7eeda;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: #7a5c00;
+    margin-top: 6px;
+  }
+  .trial-photo-btn {
+    display: inline-block;
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    letter-spacing: 2px;
+    border: 2px solid #c8a06a;
+    background: #fffaf2;
+    color: #5d3a1a;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: background 0.15s;
+  }
+  .trial-photo-btn:hover { background: #f3e6d0; }
+  #trialPhotoPreview { margin-bottom: 8px; }
+  #trialPhotoPreview img {
+    max-width: 100%; max-height: 150px;
+    border-radius: 10px; border: 2px solid #d4b483;
+  }
+  .trial-note {
+    width: 100%;
+    min-height: 64px;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 2px solid #c8a06a;
+    border-radius: 10px;
+    background: #fffaf2;
+    color: #5d3a1a;
+    resize: vertical;
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .trial-note:focus { border-color: #a0713f; }
+  .modal-close {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: 1px;
+    border: none;
+    background: transparent;
+    color: #9a7448;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .modal-close:hover { color: #5d3a1a; }
+
+  /* 维度校正 */
+  .dim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 10px; }
+  .dim-btn {
+    padding: 11px 4px;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: bold;
+    letter-spacing: 1px;
+    border: 2px solid #d4b483;
+    background: #fffaf2;
+    color: #5d3a1a;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dim-btn:hover { border-color: #a0713f; background: #f3e6d0; transform: translateY(-1px); }
+  .dim-btn small { display: block; font-size: 11px; font-weight: normal; color: #9a7448; margin-top: 2px; }
+
+  /* 突破 */
+  .bt-icon { font-size: 46px; margin-bottom: 6px; }
+  .bt-title { font-size: 22px; font-weight: bold; color: #8c3b1e; letter-spacing: 4px; margin-bottom: 10px; }
+  .bt-text { font-size: 14px; color: #6b4a26; line-height: 1.8; margin-bottom: 14px; }
+  .bt-progress {
+    height: 12px; background: #ead9bd; border-radius: 6px; overflow: hidden;
+    border: 1px solid #d4b483; margin: 8px 0 14px;
+  }
+  .bt-progress-fill { height: 100%; background: linear-gradient(90deg, #e0b64f, #b8860b); border-radius: 6px; transition: width 0.6s; }
+
+  /* 商店 */
+  .shop-coins { font-size: 14px; color: #7a5c00; margin-bottom: 10px; font-weight: bold; }
+  .shop-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .shop-item {
+    display: flex; align-items: center; gap: 10px;
+    background: #fffaf2;
+    border: 2px solid #e0cba8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    text-align: left;
+  }
+  .shop-item .s-icon { font-size: 24px; flex-shrink: 0; }
+  .shop-item .s-info { flex: 1; min-width: 0; }
+  .shop-item .s-name { font-size: 14px; font-weight: bold; color: #5d3a1a; }
+  .shop-item .s-desc { font-size: 11.5px; color: #9a7448; margin-top: 1px; }
+  .shop-item .s-price { font-size: 12.5px; color: #b8860b; font-weight: bold; white-space: nowrap; }
+  .buy-btn {
+    padding: 6px 13px;
+    font-size: 12.5px;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(180deg, #e0b64f, #c99a1e);
+    color: #fffdf5;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .buy-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .buy-btn:disabled { background: #d8cdb4; color: #8a7a5a; cursor: default; }
+
+  footer { margin-top: 18px; color: #b89e7c; font-size: 12px; letter-spacing: 3px; }
+
+  @media (max-width: 480px) {
+    .stats-grid { flex-direction: column; }
+    .btn-area { flex-wrap: wrap; }
+    .btn { min-width: 110px; }
+    .eval-btns { flex-direction: column; }
+  }
+
+  /* ===== v5 二期：心力 / 统计回顾 / 记事板 / 待办卡 / 新增模态 ===== */
+  .quick-row { display: flex; gap: 8px; margin-bottom: 8px; justify-content: center; flex-wrap: wrap; }
+  .jing-time.neg { color: #c0392b; }
+
+  /* HP 心力条 = 蓝色（游戏化：心力=HP 蓝 / 精力=MP 绿） */
+  .xinli-panel { border-color: #9db4d4; }
+  .xinli-time.warn { color: #c0392b; }
+  .xinli-fill { background: linear-gradient(90deg, #7fa8d9, #4a7ab8); }
+  .xinli-fill.ok { background: linear-gradient(90deg, #7fa8d9, #4a7ab8); }
+  .xinli-fill.warn { background: linear-gradient(90deg, #e0b64f, #c99a1e); }
+  .xinli-fill.danger { background: linear-gradient(90deg, #e0654a, #c0392b); }
+  .xinli-track { border-color: #b8cce4; }
+
+  /* 统计回顾 */
+  .stats-sub { font-size: 10px; color: #b89e7c; letter-spacing: 1px; font-weight: normal; }
+  .period-tabs { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; flex-wrap: wrap; }
+  .period-tab { padding: 4px 11px; border-radius: 7px; border: 1.5px solid #c8a06a; background: #fffaf2; color: #5d3a1a; font-family: inherit; font-size: 12px; cursor: pointer; letter-spacing: 1px; transition: all 0.15s; }
+  .period-tab:hover { background: #f3e6d0; }
+  .period-tab.active { background: linear-gradient(180deg, #6d9d6d, #4a7a4a); color: #fdfcf8; border-color: #4a7a4a; font-weight: bold; }
+  .period-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .period-label { font-size: 13px; color: #5d3a1a; font-weight: bold; letter-spacing: 1px; min-width: 118px; text-align: center; }
+  .amaze-banner { background: linear-gradient(180deg, #f7eeda, #f0d9a8); border: 2px solid #d4a017; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; text-align: center; animation: amazePulse 2s infinite; }
+  .amaze-banner .a1 { font-size: 20px; font-weight: bold; color: #8c3b1e; letter-spacing: 2px; }
+  .amaze-banner .a2 { font-size: 14px; color: #7a5c00; margin-top: 6px; }
+  .amaze-banner .a3 { font-size: 12px; color: #9a7448; margin-top: 6px; letter-spacing: 1px; }
+  @keyframes amazePulse { 50% { box-shadow: 0 0 18px rgba(212, 160, 23, 0.45); } }
+  .period-total { font-size: 15px; font-weight: bold; color: #5d3a1a; margin: 10px 0 6px; }
+  .period-total span { color: #a84a35; }
+  .dim-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; justify-content: center; }
+  .dim-chip { background: #fffaf2; border: 1.5px solid #e0cba8; border-radius: 20px; padding: 3px 12px; font-size: 12px; color: #5d3a1a; }
+  .dim-chip b { color: #a0713f; font-family: Consolas, monospace; }
+  .mini-bars-row { display: flex; gap: 5px; margin: 20px 2px 2px; align-items: flex-end; }
+  .mini-bar-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .mini-bar { height: 60px; background: #ead9bd; border-radius: 3px 3px 0 0; position: relative; display: flex; align-items: flex-end; overflow: hidden; }
+  .mini-bar .mb-fill { width: 100%; background: linear-gradient(180deg, #e0b64f, #c99a1e); border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.4s; }
+  .mini-bar .mb-label { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 9px; color: #9a7448; white-space: nowrap; }
+  .mini-bar .mb-day { margin-top: 4px; font-size: 9px; color: #9a7448; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .period-records { max-height: 220px; overflow-y: auto; background: #fffaf2; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #6b4a26; text-align: left; }
+  .period-records .record-item { padding: 4px 2px; border-bottom: 1px dashed #e5d5bb; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .period-records .record-item:last-child { border-bottom: none; }
+  .period-empty { color: #b89e7c; text-align: center; padding: 16px; font-size: 13px; letter-spacing: 2px; }
+  .stats-grid { display: flex; gap: 14px; align-items: stretch; margin-top: 10px; }
+
+  /* 记事板 */
+  .todos-panel { margin-top: 10px; text-align: left; }
+  .todos-panel h3 { color: #5d3a1a; font-size: 14px; letter-spacing: 1px; margin-bottom: 5px; border-bottom: 2px solid #e0cba8; padding-bottom: 3px; }
+  .todo-input-row { display: flex; gap: 8px; margin-bottom: 7px; }
+  .todo-input-row input { flex: 1; padding: 7px 10px; font-size: 13px; font-family: inherit; border: 2px solid #c8a06a; border-radius: 9px; background: #fffaf2; color: #5d3a1a; outline: none; }
+  .todo-input-row input:focus { border-color: #a0713f; }
+  .todo-list { max-height: 140px; overflow-y: auto; background: #fffaf2; border-radius: 9px; padding: 6px 10px; font-size: 12.5px; color: #6b4a26; }
+  .todo-item { display: flex; align-items: center; gap: 7px; padding: 5px 2px; border-bottom: 1px dashed #e5d5bb; }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-item input[type=checkbox] { width: 15px; height: 15px; accent-color: #4a7a4a; cursor: pointer; flex-shrink: 0; }
+  .todo-text { flex: 1; min-width: 0; word-break: break-all; cursor: pointer; color: #5d3a1a; }
+  .todo-text.done { text-decoration: line-through; color: #b89e7c; }
+  .todo-dim { font-size: 12px; flex-shrink: 0; }
+  .todo-bt { font-size: 9px; color: #8c3b1e; background: #f7e3d8; border-radius: 6px; padding: 1px 6px; flex-shrink: 0; }
+  .todo-del { border: none; background: none; color: #c96f5a; font-size: 13px; cursor: pointer; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+  .todo-del:hover { background: #f7e3d8; }
+  .todos-foot { margin-top: 6px; text-align: right; }
+
+  /* 待办卡 */
+  .pending-cards { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; }
+  .pcard { display: flex; align-items: center; gap: 9px; background: #fffaf2; border: 2px dashed #c8a06a; border-radius: 10px; padding: 8px 10px; text-align: left; font-size: 12.5px; color: #5d3a1a; }
+  .pcard.warn { border-color: #c0392b; animation: jingBlink 1s infinite; }
+  .pcard .pc-main { flex: 1; min-width: 0; }
+  .pcard .pc-title { font-weight: bold; color: #8c3b1e; }
+  .pcard .pc-sub { font-size: 11px; color: #9a7448; margin-top: 2px; }
+  .pcard .pc-cd { font-family: Consolas, monospace; font-size: 12px; color: #a84a35; font-weight: bold; white-space: nowrap; }
+
+  /* 心力任务 */
+  .xinli-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
+  .xinli-task-btn { padding: 10px 7px; font-size: 12.5px; font-family: inherit; font-weight: bold; border: 2px solid #9db4d4; background: #f3f7fc; color: #3a5a7a; border-radius: 10px; cursor: pointer; transition: all 0.15s; }
+  .xinli-task-btn:hover { border-color: #4a7ab8; background: #e8eff8; transform: translateY(-1px); }
+  .xinli-task-btn small { display: block; font-size: 10.5px; font-weight: normal; color: #7a9ab8; margin-top: 2px; }
+
+  /* 情绪记录 */
+  .emotion-field { margin-bottom: 10px; text-align: left; }
+  .emotion-field label { display: block; font-size: 12.5px; color: #6b4a26; font-weight: bold; margin-bottom: 4px; letter-spacing: 1px; }
+  .emotion-field textarea, .emotion-field select, .emotion-field input[type=number], .emotion-field input[type=range] { width: 100%; padding: 8px 10px; font-size: 13px; font-family: inherit; border: 2px solid #c8a06a; border-radius: 9px; background: #fffaf2; color: #5d3a1a; outline: none; resize: vertical; }
+  .emotion-deduct { display: flex; align-items: center; gap: 10px; }
+  .emotion-deduct input { flex: 1; }
+  .emotion-preview { font-size: 12.5px; color: #8c3b1e; margin-top: 4px; text-align: left; }
+  .mood-row { display: flex; align-items: center; gap: 10px; }
+  .mood-row input[type=range] { flex: 1; }
+  .mood-row b { color: #a84a35; font-size: 14px; min-width: 26px; text-align: center; }
+  .bt-warn { color: #c0392b; }
+
+  /* ===== v5 三期：贴纸小窗 / 试炼三选一 / 反馈键 / HP自评 ===== */
+  /* 反馈键 */
+  .footer-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
+  footer { color: #b89e7c; font-size: 11px; letter-spacing: 2px; }
+  .feedback-btn {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    border: 1.5px solid #c8a06a;
+    background: linear-gradient(180deg, #fffaf2, #f3e6d0);
+    color: #5d3a1a;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    box-shadow: 0 2px 6px rgba(150,100,50,0.18);
+  }
+  .feedback-btn:hover { transform: translateY(-1px); background: linear-gradient(180deg, #f7eeda, #ead9bd); }
+
+  /* 试炼三选一（可刷新 1 次） */
+  .trial-opt-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .trial-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    background: #fffaf2;
+    border: 2px solid #d4b483;
+    border-radius: 11px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .trial-opt:hover { border-color: #4a7a4a; background: #f3f7ec; transform: translateY(-1px); }
+  .trial-opt .to-icon { font-size: 22px; flex-shrink: 0; }
+  .trial-opt .to-main { flex: 1; min-width: 0; }
+  .trial-opt .to-name { font-size: 14px; font-weight: bold; color: #8c3b1e; }
+  .trial-opt .to-desc { font-size: 11.5px; color: #9a7448; margin-top: 1px; line-height: 1.4; }
+  .trial-opt .to-dur { font-size: 11px; color: #b8860b; flex-shrink: 0; white-space: nowrap; }
+  .trial-opt-btn { font-family: inherit; font-size: 13px; letter-spacing: 1px; flex-shrink: 0; }
+  .trial-refresh-row { display: flex; align-items: center; gap: 8px; justify-content: center; margin-bottom: 6px; }
+  .trial-refresh-note { font-size: 11px; color: #b08050; }
+
+  /* HP 自评滑杆（打卡后 / 快速补录） */
+  .hp-delta-row { display: flex; align-items: center; gap: 10px; }
+  .hp-delta-row input[type=range] { flex: 1; }
+  .hp-delta-tag { font-size: 11px; color: #4a7ab8; font-weight: bold; }
+  .hp-delta-hint { font-size: 11.5px; color: #9a7448; margin-top: 4px; text-align: left; }
+</style>
+<style>
+  /* ===== 全屏水印 @stmelthn（网页展示版：保护版权+宣传） ===== */
+  #wmLayer {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 999999;            /* 盖过页面所有弹窗（现有最高9999） */
+    pointer-events: none;       /* 完全不挡点击 */
+    overflow: hidden;
+  }
+  #wmLayer .wm-item {
+    position: absolute;
+    color: #ffffff;             /* 浅色 */
+    font-size: 16px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    opacity: 0.12;              /* 半透明 ~12%（10-15%区间） */
+    user-select: none;
+    transform: rotate(-30deg);  /* 斜向-30度，满屏斜纹 */
+    font-family: "Microsoft YaHei", "STKaiti", sans-serif;
+  }
+  #wmLayer.hidden { display: none; }
+  /* 低调开关：默认显示水印，本地玩可关；按钮做得很小很淡，避免被访客发现 */
+  #wmToggle {
+    position: fixed;
+    right: 6px; bottom: 4px;
+    z-index: 1000000;
+    padding: 1px 6px;
+    font-size: 10px;
+    line-height: 1.5;
+    color: rgba(255,255,255,0.3);
+    background: rgba(0,0,0,0.12);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity .2s;
+    font-family: "Microsoft YaHei", sans-serif;
+  }
+  #wmToggle:hover { opacity: 0.85; color: rgba(255,255,255,0.75); }
+</style>
+</head>
+<body>
+<!-- 全屏水印 @stmelthn（纯视觉，pointer-events:none 不挡操作） -->
+<div id="wmLayer" aria-hidden="true"></div>
+<button id="wmToggle" title="水印开关（本地可关，访客勿动）">水印</button>
+<div class="container">
+  <h1>修 仙 学 记</h1>
+  <div class="subtitle">—— 精进 · 打卡 · 修仙 ——</div>
+
+  <!-- ① HP 心力条（蓝色 · 打卡后自评增减 / 负面事件扣减 / 走火入魔） -->
+  <div class="jing-panel xinli-panel">
+    <div class="jing-header">
+      <span class="jing-label">🔵 HP 心力</span>
+      <span class="jing-time xinli-time" id="xinliTime">100 / 100</span>
+      <span class="jing-mode" id="xinliMode">平稳</span>
+    </div>
+    <div class="jing-track xinli-track" id="xinliTrack"><div class="jing-fill xinli-fill ok" id="xinliFill"></div></div>
+    <div class="jing-meta">
+      <button class="mini-btn" id="xinliTaskBtn" onclick="openXinliRecover()">🍵 心力任务 · 回心</button>
+      <button class="mini-btn" onclick="openEmotionModal()">💔 负面事件</button>
+      <span class="jing-limit" id="xinliHint">心力只能靠「照顾自己」恢复</span>
+    </div>
+  </div>
+
+  <!-- ①.5 MP 精力条（绿色 · 修炼/休息自动增减，精尽可负计时） -->
+  <div class="jing-panel">
+    <div class="jing-header">
+      <span class="jing-label">🟢 MP 精力</span>
+      <span class="jing-time" id="jingTime">15:00 / 15:00</span>
+      <span class="jing-mode" id="jingMode">待机</span>
+    </div>
+    <div class="jing-track" id="jingTrack"><div class="jing-fill" id="jingFill"></div></div>
+    <div class="jing-meta">
+      <span class="badge badge-realm" id="realmBadge" title="点击查看突破进度" onclick="openBreakthroughInfo()">⚔️ 炼气</span>
+      <span class="badge badge-coin" id="coinBadge" title="点击进入装备阁" onclick="openShop()">🪙 0</span>
+      <span class="jing-limit" id="jingLimit">精上限 15min</span>
+    </div>
+  </div>
+
+  <!-- ② 五维能力雷达图 + 桌宠道身 + 升仙契机 -->
+  <div class="radar-panel">
+    <div class="radar-head">
+      <h3>☯ 五维能力</h3>
+      <span class="radar-xp">总修为 <b id="totalXpText">0</b></span>
+    </div>
+    <div class="radar-main">
+      <canvas id="radarCanvas" width="250" height="250"></canvas>
+      <div class="pet-box">
+        <img src="桌宠_透明底.png" class="pet-img" alt="我的道身" onerror="this.style.display='none'" title="我的道身 · 你亲手画的小人" />
+        <span class="pet-label">我的道身</span>
+      </div>
+    </div>
+    <div>
+      <button class="ascend-btn" id="ascendBtn" onclick="openAscend()">☯ 得道成仙</button>
+      <div class="ascend-hint" id="ascendHint"></div>
+    </div>
+    <div class="skill-legend" id="skillLegend"></div>
+  </div>
+
+  <!-- ③ 时钟 + 输入 -->
+  <div class="clock">
+    <span id="time">00:00:00</span>
+    <span class="date" id="date">2026年08月06日</span>
+    <span class="realtime" id="realtime">实时 00:00:00</span>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="taskInput" placeholder="📖 输入修炼内容，如：改论文摘要…（回车识别）" />
+  </div>
+
+  <div class="quick-row">
+    <button class="mini-btn" onclick="openQuickAdd()">📝 快速补录（忘记录了？）</button>
+  </div>
+
+  <div class="classify-area" id="classifyArea">
+    <span class="cls-text" id="classifyText"></span>
+    <button class="mini-btn" id="fixBtn" onclick="fixDimension()">✏️ 改一下</button>
+    <button class="mini-btn primary" id="continueBtn" onclick="beginSession()">继续 ➤</button>
+  </div>
+
+  <div class="btn-area">
+    <button class="btn btn-start" id="startBtn" onclick="start()">▶ 开始修炼</button>
+    <button class="btn btn-stop" id="stopBtn" onclick="stop()" disabled>⏹ 结束打卡</button>
+    <button class="btn btn-rest" id="restBtn" onclick="requestRest()">☕ 休息回精</button>
+  </div>
+
+  <div class="status" id="status">🌸 精满如月，开始今日修行吧</div>
+
+  <!-- 待办卡：试炼挂起 / 进行中试炼 / 维度突破待领取 -->
+  <div id="pendingCards"></div>
+
+  <!-- ④ 今日记录列表（任务 / 试炼 / 回精 / 待办 / 情绪 / 心力） -->
+  <div class="records">
+    <h3>📜 今日记录</h3>
+    <div class="records-list" id="recordsList">
+      <div class="empty">今日还未有记录</div>
+    </div>
+  </div>
+
+  <div class="total">今日修炼：<span id="totalTime">0 分钟</span></div>
+
+  <!-- ⑤ 记事板 · 待办（v5二期：自动识别维度，完成 +100 维度经验 / 金币） -->
+  <div class="records todos-panel">
+    <h3>📋 记事板 · 待办</h3>
+    <div class="todo-input-row">
+      <input type="text" id="todoInput" placeholder="✍️ 输入待办，如：整理桌面…（自动识别维度）" />
+      <button class="mini-btn primary" onclick="addTodo()">记下</button>
+    </div>
+    <div class="todo-list" id="todoList">
+      <div class="empty">暂无待办，记下想做的事吧 ✨</div>
+    </div>
+    <div class="todos-foot">
+      <button class="mini-btn" onclick="openTodoHistory()">📚 待办历史</button>
+    </div>
+  </div>
+
+  <!-- ⑥ 统计回顾：日 / 周 / 月 / 年（薄荷健康式 + 年度惊叹 + 关键词） -->
+  <div class="stats">
+    <h3>📊 统计回顾 <span class="stats-sub">情绪如流水可欠可补 · 能力如磐石只增不减</span></h3>
+    <div class="period-tabs">
+      <button class="period-tab" data-t="day" onclick="setPeriod('day')">日</button>
+      <button class="period-tab" data-t="week" onclick="setPeriod('week')">周</button>
+      <button class="period-tab" data-t="month" onclick="setPeriod('month')">月</button>
+      <button class="period-tab" data-t="year" onclick="setPeriod('year')">年</button>
+      <span class="period-nav">
+        <button class="mini-btn" onclick="periodNav(-1)">◀</button>
+        <span class="period-label" id="periodLabel">—</span>
+        <button class="mini-btn" onclick="periodNav(1)">▶</button>
+      </span>
+    </div>
+    <div id="periodContent">
+      <div class="period-empty">正在统计…</div>
+    </div>
+  </div>
+
+  <div class="footer-row">
+    <footer>大道至简 · 日拱一卒 · 功不唐捐 · 流水可欠 · 磐石不灭</footer>
+    <button class="feedback-btn" onclick="openFeedback()" title="问卷星反馈表单（占位链接，待用户提供真实问卷）">💬 反馈</button>
+  </div>
+</div>
+
+<!-- 模态：自我评价 -->
+<div class="modal-mask" id="evalModal">
+  <div class="modal-card">
+    <h3>🧘 本次修炼评价</h3>
+    <div class="modal-sub" id="evalSummary"></div>
+    <div class="eval-btns">
+      <button class="eval-btn high" onclick="pickEval(1.0)">⚡ 高效<small>100% 点数</small></button>
+      <button class="eval-btn mid" onclick="pickEval(0.8)">🌿 状态不错<small>80% 点数</small></button>
+      <button class="eval-btn mid" onclick="pickEval(0.6)">😶 有点走神<small>60% 点数</small></button>
+      <button class="eval-btn low" onclick="pickEval(0.4)">😵 昏昏沉沉<small>40% 点数</small></button>
+    </div>
+    <!-- HP 自评：心力变化由自己说了算 -->
+    <div class="emotion-field" style="margin-top:12px">
+      <label>💙 这件事让你心力 <span class="hp-delta-tag">+多少 / -多少？</span>（自评）</label>
+      <div class="hp-delta-row">
+        <input type="range" id="eXinliDelta" min="-30" max="30" step="5" value="0"
+               oninput="document.getElementById('eXinliDeltaV').textContent=(this.value>0?'+':'')+this.value" />
+        <b id="eXinliDeltaV" style="min-width:26px;text-align:center;color:#4a7ab8">0</b>
+      </div>
+      <div class="hp-delta-hint">心甘情愿的修炼 +心力，煎熬硬撑 -心力。默认按时长自动建议，可自行调整。</div>
+    </div>
+    <div class="modal-hint">如实评价，修为才真实（1 分钟 = 1 点基准 · 四档：100 / 80 / 60 / 40）</div>
+  </div>
+</div>
+
+<!-- 模态：试炼邀约（三选一 · 可刷新 1 次 · 宝藏诱惑提醒；不打断心流） -->
+<div class="modal-mask" id="trialOfferModal">
+  <div class="modal-card">
+    <h3>⚔️ 小试炼降临</h3>
+    <div class="modal-sub">精尽之时，正是破境之机 —— 三道试炼任选其一，接受后 24 小时内完成；完成 3 次试炼可突破精上限</div>
+    <div class="trial-opt-list" id="trialOfferList"></div>
+    <div class="trial-refresh-row">
+      <button class="mini-btn" id="trialRefreshBtn" onclick="refreshTrialOffer()">🔄 刷新换一批（仅 1 次）</button>
+      <span class="trial-refresh-note" id="trialRefreshNote">好货不等人，刷新前想清楚哦</span>
+    </div>
+    <button class="modal-close" onclick="declineTrialOffer()">暂不挑战（挂起，之后可随时接受）</button>
+  </div>
+</div>
+
+<!-- 模态：试炼完成（拍照 / 感想） -->
+<div class="modal-mask" id="trialModal">
+  <div class="modal-card">
+    <h3>⚔️ 试炼 · 完成</h3>
+    <div class="modal-sub" id="trialSub">以行动为证，完成试炼</div>
+    <div class="trial-info" id="trialInfo"></div>
+    <button class="trial-photo-btn" onclick="document.getElementById('trialPhotoInput').click()">📷 拍照 / 选图为证</button>
+    <input type="file" id="trialPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="onTrialPhoto(this)" />
+    <div id="trialPhotoPreview"></div>
+    <textarea class="trial-note" id="trialNote" placeholder="✍️ 写点感想…（照片或感想，至少完成一样）"></textarea>
+    <button class="btn btn-start" style="width:100%" onclick="submitTrial()">✅ 完成试炼</button>
+    <button class="modal-close" onclick="deferTrial()">回头再完成（挂起，不算消失）</button>
+  </div>
+</div>
+
+<!-- 模态：取消试炼确认（宝藏诱惑） -->
+<div class="modal-mask" id="cancelTrialModal">
+  <div class="modal-card">
+    <div class="bt-icon">🎁</div>
+    <div class="bt-title">真的要放弃吗？</div>
+    <div class="bt-text" id="cancelTrialText">有宝藏在完成试炼之后 —— 精上限突破、金币、经验。你忍心取消吗？</div>
+    <button class="btn btn-stop" style="width:100%;margin-bottom:8px" onclick="cancelTrial()">😢 忍心取消</button>
+    <button class="modal-close" onclick="hideModal('cancelTrialModal')">再想想（继续挑战）</button>
+  </div>
+</div>
+
+<!-- 模态：走火入魔 -->
+<div class="modal-mask" id="devilModal">
+  <div class="modal-card">
+    <div class="bt-icon">🔥</div>
+    <div class="bt-title">走 火 入 魔</div>
+    <div class="bt-text" id="devilText">心力已耗尽。心为流水，枯竭时不必强撑，但需要你做一次选择：</div>
+    <button class="btn btn-stop" style="width:100%;margin-bottom:8px" onclick="devilChoice('push')">🔪 负心力硬撑（此后经验砍半，直到心力恢复）</button>
+    <button class="btn btn-start" style="width:100%" onclick="devilChoice('strong')">💪 选择坚强（心力上限 +50 并回满）</button>
+  </div>
+</div>
+
+<!-- 模态：心力任务（回心） -->
+<div class="modal-mask" id="xinliModal">
+  <div class="modal-card">
+    <h3>🍵 心力任务</h3>
+    <div class="modal-sub">心力不会随时间自己回来 —— 只有「照顾自己」的行动能回心。当前心力 <b id="xinliModalValue">100</b></div>
+    <div class="xinli-grid" id="xinliTaskGrid"></div>
+    <button class="modal-close" onclick="hideModal('xinliModal')">完成</button>
+  </div>
+</div>
+
+<!-- 模态：负面事件 · 情绪记录窗 -->
+<div class="modal-mask" id="emotionModal">
+  <div class="modal-card">
+    <h3>💔 负面事件 · 情绪记录</h3>
+    <div class="modal-sub">情绪是流水，记录不是评判，是看见。</div>
+    <div class="emotion-field">
+      <label>发生了什么？</label>
+      <textarea id="eWhat" rows="2" placeholder="如：和家人吵架了…"></textarea>
+    </div>
+    <div class="emotion-field">
+      <label>你感觉怎么样？</label>
+      <select id="eFeeling">
+        <option>愤怒 😠</option><option>委屈 😢</option><option>难过 😭</option>
+        <option>焦虑 😰</option><option>疲惫 😪</option><option>无助 🫥</option><option>其他</option>
+      </select>
+    </div>
+    <div class="emotion-field">
+      <label>你现在情绪如何？（1 很差 — 10 很好）</label>
+      <div class="mood-row">
+        <input type="range" id="eMood" min="1" max="10" value="4" oninput="document.getElementById('eMoodV').textContent=this.value">
+        <b id="eMoodV">4</b>
+      </div>
+    </div>
+    <div class="emotion-field">
+      <label>你打算怎么处理这件事？</label>
+      <textarea id="ePlan" rows="2" placeholder="如：先把手头这件事做完，再去找对方当面沟通…"></textarea>
+    </div>
+    <div class="emotion-field">
+      <label>心力扣减（可自行调整）</label>
+      <div class="emotion-deduct">
+        <input type="range" id="eDeduct" min="0" max="50" value="15" oninput="updateEmotionPreview()">
+        <b id="eDeductV" style="min-width:24px;text-align:center;color:#a84a35">15</b>
+      </div>
+      <div class="emotion-preview" id="emotionPreview"></div>
+    </div>
+    <button class="btn btn-stop" style="width:100%;margin-bottom:8px" onclick="recordEmotion()">📝 记录并扣心力</button>
+    <button class="modal-close" onclick="skipEmotion()">跳过（不记录）</button>
+  </div>
+</div>
+
+<!-- 模态：快速补录 -->
+<div class="modal-mask" id="quickModal">
+  <div class="modal-card">
+    <h3>📝 快速补录</h3>
+    <div class="modal-sub">忘记录了？把之前的修炼补上，算入当日记录。</div>
+    <div class="emotion-field">
+      <label>日期</label>
+      <input type="date" id="qDate" />
+    </div>
+    <div class="emotion-field">
+      <label>开始时间</label>
+      <input type="time" id="qTime" />
+    </div>
+    <div class="emotion-field">
+      <label>时长（分钟）</label>
+      <input type="number" id="qMin" min="1" max="1440" value="30" />
+    </div>
+    <div class="emotion-field">
+      <label>修炼内容</label>
+      <input type="text" id="qTask" placeholder="如：看文献（自动识别维度，可改）" />
+    </div>
+    <div class="emotion-field">
+      <label>维度</label>
+      <select id="qDim">
+        <option value="智">🧠 智 · 智慧修炼</option><option value="体">💪 体 · 体魄修炼</option>
+        <option value="德">🌟 德 · 德行修炼</option><option value="美">🎭 美 · 雅艺修炼</option>
+        <option value="劳">⚒️ 劳 · 实务修炼</option><option value="心">🌙 心 · 心性修炼</option>
+      </select>
+    </div>
+    <div class="emotion-field">
+      <label>💙 这件事让你心力 <span class="hp-delta-tag">+多少 / -多少？</span>（自评）</label>
+      <div class="hp-delta-row">
+        <input type="range" id="qXinliDelta" min="-30" max="30" step="5" value="0"
+               oninput="document.getElementById('qXinliDeltaV').textContent=(this.value>0?'+':'')+this.value" />
+        <b id="qXinliDeltaV" style="min-width:26px;text-align:center;color:#4a7ab8">0</b>
+      </div>
+      <div class="hp-delta-hint">补录同样要诚实面对心力：当时是开心还是煎熬？</div>
+    </div>
+    <button class="btn btn-start" style="width:100%" onclick="saveQuickAdd()">✅ 补录</button>
+    <button class="modal-close" onclick="hideModal('quickModal')">取消</button>
+  </div>
+</div>
+
+<!-- 模态：维度突破任务 -->
+<div class="modal-mask" id="dimBtModal">
+  <div class="modal-card">
+    <div class="bt-icon" id="dimBtIcon">⚡</div>
+    <div class="bt-title" id="dimBtTitle">维度突破！</div>
+    <div class="bt-text" id="dimBtText"></div>
+    <button class="btn btn-start" style="width:100%;margin-bottom:8px" onclick="acceptDimBt()">⚔️ 接受突破任务</button>
+    <button class="modal-close" onclick="laterDimBt()">稍后再说（挂起）</button>
+  </div>
+</div>
+
+<!-- 模态：心力突破（认知重评） -->
+<div class="modal-mask" id="xinliBtModal">
+  <div class="modal-card">
+    <h3>📖 回看过去 · 心力突破</h3>
+    <div class="modal-sub">认知重评：过去的事，换个视角看，就不再压着你。</div>
+    <div class="trial-info" id="xinliBtText"></div>
+    <textarea class="trial-note" id="xinliBtNote" placeholder="✍️ 现在回看这件事，你有什么看法？"></textarea>
+    <button class="btn btn-start" style="width:100%" onclick="submitXinliBt()">☀️ 我看见了（心力上限 +20）</button>
+    <button class="modal-close" onclick="laterXinliBt()">以后再说</button>
+  </div>
+</div>
+
+<!-- 模态：待办历史 -->
+<div class="modal-mask" id="todoHistModal">
+  <div class="modal-card">
+    <h3>📚 待办历史</h3>
+    <div class="period-records" id="todoHistList" style="max-height:60vh"></div>
+    <button class="modal-close" onclick="hideModal('todoHistModal')">关闭</button>
+  </div>
+</div>
+
+<!-- 模态：突破 / 境界信息 -->
+<div class="modal-mask" id="breakthroughModal">
+  <div class="modal-card">
+    <div class="bt-icon" id="btIcon">✨</div>
+    <div class="bt-title" id="btTitle">突破！</div>
+    <div class="bt-text" id="btText"></div>
+    <div class="bt-progress"><div class="bt-progress-fill" id="btProgress" style="width:0%"></div></div>
+    <button class="btn btn-start" style="width:100%" onclick="hideModal('breakthroughModal')">继续修炼 ➤</button>
+  </div>
+</div>
+
+<!-- 模态：维度校正 -->
+<div class="modal-mask" id="dimModal">
+  <div class="modal-card">
+    <h3>🧭 校正维度</h3>
+    <div class="modal-sub">「<span id="dimTaskText"></span>」应属于哪个维度？<br>校正一次后系统将自动记住</div>
+    <div class="dim-grid" id="dimGrid"></div>
+  </div>
+</div>
+
+<!-- 模态：装备阁（金币商店，第一期展示） -->
+<div class="modal-mask" id="shopModal">
+  <div class="modal-card">
+    <h3>🛡️ 装备阁</h3>
+    <div class="shop-coins">持有金币：<span id="shopCoins">0</span> 🪙</div>
+    <div class="shop-list" id="shopList"></div>
+    <button class="modal-close" onclick="hideModal('shopModal')">关闭</button>
+  </div>
+</div>
+
+<div id="chartTooltip"></div>
+
+<script>
+// ============================================================
+// 修仙学习打卡 v5 · 第一期核心机制
+// 精值系统 / 六维雷达图 / 词库分类+校正 / 自我评价 / 小试炼 / 金币 / 境界
+// ============================================================
+
+// ---------- 常量：五维体系（v5三期：能力图只保留德智体美劳，心力=HP独立状态条） ----------
+const DIMS = ['智', '体', '德', '美', '劳'];
+const ALL_DIMS = ['智', '体', '德', '美', '劳', '心']; // 分类/试炼/突破仍支持「心」，但不出现在能力雷达图
+const DIM_NAMES = { 智: '智慧修炼', 体: '体魄修炼', 德: '德行修炼', 美: '雅艺修炼', 劳: '实务修炼', 心: '心性修炼' };
+const DIM_ICONS = { 智: '🧠', 体: '💪', 德: '🌟', 美: '🎭', 劳: '⚒️', 心: '🌙' };
+const DIM_ORDER = ['智', '劳', '德', '体', '美', '心']; // 匹配优先级（词库设计：智>劳>德>体>美>心）
+
+// 主词库（来自《任务分类词库设计.md》；v5三期：德维扩展道德行为类 + 政治学习类）
+const MAIN_DICT = {
+  智: ['论文','文献','写作','阅读','学习','上课','听课','复习','考试','做题','编程','代码','研究','分析','计算','英语','外语','背单词','读书','看文献','写文章','修改','PPT','汇报','开题','答辩','实验设计','统计','数据','建模','算法','机器学习','深度学习','Python','R语言','文献综述','查资料','翻译','笔记整理','听课记录'],
+  体: ['跑步','散步','走路','运动','健身','锻炼','瑜伽','拉伸','游泳','骑行','登山','篮球','足球','羽毛球','乒乓球','太极','八段锦','体操','晨跑','夜跑','健身房','体能','训练','户外','爬山','平板支撑','深蹲','快走'],
+  德: ['政治学习','政治视频','党课','团课','思政','理论学习','时事政治','新闻联播','强国学习','志愿者','志愿','公益','助人','帮助','帮助同学','献血','支教','社区服务','做好事','扶老人','让座','见义勇为','捐款','班会','团建','正能量','榜样','奉献','服务他人','倾听','安慰','陪伴'],
+  美: ['画画','绘画','书法','设计','美工','修图','剪辑','视频','音乐','乐器','钢琴','吉他','唱歌','舞蹈','摄影','拍照','审美','海报','排版','文创','手账','涂鸦','创作','艺术','展览','看展'],
+  劳: ['整理','打扫','清洁','收拾','家务','洗碗','洗衣','做饭','买菜','收纳','分类','归档','备份','清理','维修','安装','配置','搭建','装系统','重装','采购','跑腿','取快递','寄快递','打印','复印','桌面'],
+  心: ['冥想','打坐','禅修','休息','午休','小睡','放松','复盘','反思','总结','日记','感恩','计划','规划','目标','情绪','心态','深呼吸','发呆','放空','静心','自我关怀','正念']
+};
+
+// 去噪词（仅用于主词库的第二轮匹配，不破坏原文）
+const NOISE_WORDS = ['今天','明天','昨天','后天','前天','我要','我想','打算','准备','去','一下','一会儿','会儿','先','了','个'];
+
+// ---------- 常量：境界 ----------
+const REALMS = [
+  { name: '炼气', min: 0 },
+  { name: '筑基', min: 100 },
+  { name: '金丹', min: 300 },
+  { name: '元婴', min: 600 },
+  { name: '化神', min: 1000 },
+  { name: '炼虚', min: 1500 },
+  { name: '合体', min: 2100 },
+  { name: '大乘', min: 2800 },
+  { name: '渡劫', min: 3600 },
+  { name: '飞升', min: 5000 }
+];
+
+// ---------- 常量：精上限升级阶梯 ----------
+const LIMIT_STEPS = [15, 30, 45, 60, 120, 180]; // 分钟
+
+// ---------- 常量：小试炼池（按维度） ----------
+const TRIAL_POOL = {
+  劳: [
+    { name: '整理桌面', desc: '把书桌收拾干净，拍照为证', dur: '10-15 分钟' },
+    { name: '做家务', desc: '洗碗 / 扫地 / 擦桌子，动手即修', dur: '15 分钟' },
+    { name: '收纳衣物', desc: '把乱放的衣服叠好归位', dur: '10 分钟' },
+    { name: '清理手机相册', desc: '删掉无用截图，归档照片', dur: '10 分钟' }
+  ],
+  体: [
+    { name: '平板支撑', desc: '坚持到力竭，感受肌肉的颤抖', dur: '1-3 分钟' },
+    { name: '快走 15 分钟', desc: '出门走一走，让气血活起来', dur: '15 分钟' },
+    { name: '拉伸放松', desc: '肩颈 / 腰背拉伸，缓解久坐', dur: '10 分钟' },
+    { name: '深蹲 20 个', desc: '动作标准，慢起慢落', dur: '3 分钟' }
+  ],
+  心: [
+    { name: '冥想 5 分钟', desc: '闭眼静坐，只关注呼吸', dur: '5 分钟' },
+    { name: '深呼吸训练', desc: '4-7-8 呼吸法，做 5 组', dur: '5 分钟' },
+    { name: '写感恩日记', desc: '写下今天值得感恩的三件事', dur: '5 分钟' },
+    { name: '正念发呆', desc: '不看手机，单纯放空一会儿', dur: '5 分钟' }
+  ],
+  德: [
+    { name: '帮家人做一件事', desc: '端杯水、递东西、搭把手都算', dur: '3-5 分钟' },
+    { name: '给朋友一个鼓励', desc: '发条消息，真诚地夸夸 ta', dur: '2 分钟' },
+    { name: '整理一条善念', desc: '回忆并记录一件你帮助过别人的事', dur: '5 分钟' }
+  ],
+  美: [
+    { name: '随手画一幅小画', desc: '不追求完美，涂鸦即可', dur: '10 分钟' },
+    { name: '拍一张好看的照片', desc: '发现身边的美，拍下来', dur: '5 分钟' },
+    { name: '听一首歌写感受', desc: '戴上耳机，写下听完的心情', dur: '5 分钟' }
+  ],
+  智: [
+    { name: '读一页书', desc: '只读一页，读完用一句话总结', dur: '5-10 分钟' },
+    { name: '背 10 个单词', desc: '不求多，记住 10 个就好', dur: '10 分钟' },
+    { name: '看一篇文献摘要', desc: '读懂摘要，用自己的话说出来', dur: '10 分钟' }
+  ]
+};
+
+// ---------- 常量：装备阁（第一期：展示 + 文字购买） ----------
+const SHOP_ITEMS = [
+  { id: 'pill',  icon: '💊', name: '回灵丹', price: 30,  desc: '服下可立刻回满精值（功能开发中）' },
+  { id: 'sword', icon: '🗡️', name: '青锋剑', price: 50,  desc: '修炼更有仪式感，辟邪防走神' },
+  { id: 'robe',  icon: '🥋', name: '青云袍', price: 100, desc: '灵纹护体，精耗略微减缓（功能开发中）' },
+  { id: 'pet',   icon: '🦢', name: '灵鹤',   price: 200, desc: '伴你修行，每日首任务金币翻倍（功能开发中）' }
+];
+
+// ============================================================
+// 基础工具
+// ============================================================
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+// 秒 → mm:ss 或 h:mm:ss
+function fmtSec(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+  return pad2(m) + ':' + pad2(s);
+}
+// 带符号（v5二期：精力负计时显示 -mm:ss）
+function fmtSecSigned(sec) {
+  const neg = sec < 0;
+  const abs = Math.abs(Math.floor(sec));
+  const h = Math.floor(abs / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
+  const t = h > 0 ? h + ':' + pad2(m) + ':' + pad2(s) : pad2(m) + ':' + pad2(s);
+  return (neg ? '-' : '') + t;
+}
+// 分钟上限 → "15min" / "1h" / "2h"
+function fmtLimit(min) {
+  if (min >= 60) return (min / 60) + 'h';
+  return min + 'min';
+}
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, function(c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+// ---------- 每日记录（按日期 key 存取，供日/周/月/年回顾） ----------
+function loadRecordsByKey(dateKey) {
+  try { return JSON.parse(localStorage.getItem('study_' + dateKey)) || []; }
+  catch (e) { return []; }
+}
+function saveRecordsByKey(dateKey, records) {
+  try { localStorage.setItem('study_' + dateKey, JSON.stringify(records)); } catch (e) {}
+}
+function loadRecords() { return loadRecordsByKey(todayKey()); }
+function saveRecords(records) { saveRecordsByKey(todayKey(), records); }
+function getAllRecords() {
+  const out = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.indexOf('study_') === 0) {
+      const dateKey = k.slice(6);
+      try { const arr = JSON.parse(localStorage.getItem(k)); if (Array.isArray(arr)) out[dateKey] = arr; } catch (e) {}
+    }
+  }
+  return out;
+}
+
+// ============================================================
+// 提示音（Web Audio API 合成）
+// ============================================================
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playBeep(freq, dur, times) {
+  if (!audioCtx) return;
+  try {
+    const now = audioCtx.currentTime;
+    for (let i = 0; i < times; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t0 = now + i * (dur + 0.12);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+    }
+  } catch (e) {}
+}
+function playFinishSound()      { playBeep(880, 0.25, 3); }
+function playAlarmSound()       { playBeep(392, 0.3, 4); playBeep(311, 0.35, 3); }  // 精尽警报（低音）
+function playBreakthroughSound(){ playBeep(659.25, 0.22, 1); playBeep(880, 0.22, 1); playBeep(1046.5, 0.4, 1); }
+function playCoinSound()        { playBeep(1318.5, 0.15, 2); }
+function playRestFullSound()    { playBeep(783.99, 0.2, 2); }
+
+// ============================================================
+// 精值系统（独立全局倒计时条）
+// 存储：jing = { limit:分钟, remainingSec, mode:'work'|'rest'|'idle', date, updatedAt, exhaustedAlerted }
+// ============================================================
+function loadJing() {
+  let j = null;
+  try { j = JSON.parse(localStorage.getItem('jing')); } catch (e) {}
+  const today = todayKey();
+  if (!j || j.date !== today) {
+    j = { limit: 15, remainingSec: 15 * 60, mode: 'idle', date: today, updatedAt: Date.now(), exhaustedAlerted: false };
+    saveJing(j);
+    return j;
+  }
+  // 按模式推进（时间戳法，刷新不丢）
+  const elapsed = Math.floor((Date.now() - j.updatedAt) / 1000);
+  if (elapsed > 0) {
+    if (j.mode === 'work') {
+      j.remainingSec = j.remainingSec - elapsed; // v5二期：可负计时（精尽后欠着继续学，不强制停）
+    } else if (j.mode === 'rest') {
+      j.remainingSec = Math.min(j.limit * 60, j.remainingSec + elapsed);
+    }
+    j.updatedAt = Date.now();
+    saveJing(j);
+  }
+  // 精值恢复后，允许下次精尽再次触发试炼
+  if (j.remainingSec > 0 && j.exhaustedAlerted) { j.exhaustedAlerted = false; saveJing(j); }
+  return j;
+}
+function saveJing(j) {
+  try { localStorage.setItem('jing', JSON.stringify(j)); } catch (e) {}
+}
+function nextLimit(curMin) {
+  for (const s of LIMIT_STEPS) { if (curMin < s) return s; }
+  return curMin + 60; // 超过 3h 后每次 +1h
+}
+
+let lastJingRemaining = null; // 用于跨越 0 点的精尽检测
+
+function updateJing() {
+  const j = loadJing();
+  const totalSec = j.limit * 60;
+  const pct = totalSec > 0 ? j.remainingSec / totalSec : 0;
+
+  const fill = document.getElementById('jingFill');
+  const track = document.getElementById('jingTrack');
+  fill.style.width = Math.max(0, pct * 100) + '%';
+  fill.className = 'jing-fill' + (pct <= 0.2 ? ' danger' : pct <= 0.5 ? ' warn' : '');
+
+  // 负值 / 耗尽 → 红条持续闪烁
+  const blink = j.remainingSec <= 0;
+  track.classList.toggle('blink', blink);
+
+  const timeEl = document.getElementById('jingTime');
+  timeEl.textContent = fmtSecSigned(j.remainingSec) + ' / ' + fmtSec(totalSec);
+  timeEl.classList.toggle('neg', j.remainingSec < 0);
+
+  const modeEl = document.getElementById('jingMode');
+  if (j.mode === 'work') { modeEl.textContent = j.remainingSec < 0 ? '修炼中 · 欠精 ▼' : '修炼中 ▼'; modeEl.className = 'jing-mode working'; }
+  else if (j.mode === 'rest') { modeEl.textContent = '回精中 ▲'; modeEl.className = 'jing-mode resting'; }
+  else { modeEl.textContent = j.remainingSec < 0 ? '精尽·欠' : (j.remainingSec <= 0 ? '精尽' : '待机'); modeEl.className = 'jing-mode'; }
+
+  document.getElementById('jingLimit').textContent = '精上限 ' + fmtLimit(j.limit);
+
+  // 精尽检测：跨越 0 的一瞬间触发（不打断当前修炼，仅警报 + 挂起试炼邀约）
+  if (lastJingRemaining === null) lastJingRemaining = j.remainingSec;
+  if (j.mode === 'work' && lastJingRemaining > 0 && j.remainingSec <= 0) {
+    onJingExhausted(j);
+  }
+  lastJingRemaining = j.remainingSec;
+
+  // 休息回满检测
+  if (j.mode === 'rest' && j.remainingSec >= totalSec) {
+    onJingFull();
+  }
+}
+
+function onJingExhausted(j) {
+  initAudio();
+  playAlarmSound(); // 耗完警报提示音
+  if (!j.exhaustedAlerted) {
+    j.exhaustedAlerted = true;
+    saveJing(j);
+  }
+  // v5二期：不打断深度集中 —— 精尽后不立即弹试炼，当前工作结束后（点完成）才出现
+  const ts = loadTrialState();
+  if (!ts.active && !ts.offerPending) {
+    ts.offerPending = true;
+    saveTrialState(ts);
+    setStatus('⚠️ 精已耗尽！可负计时继续修炼，完成本次修炼后将迎来小试炼（可接受 / 挂起）', 'done');
+  } else {
+    setStatus('⚠️ 精已耗尽！已欠下 ' + fmtSecSigned(j.remainingSec) + '，去「休息回精」回血吧', 'done');
+  }
+  renderPendingCards();
+}
+
+function onJingFull() {
+  initAudio();
+  playRestFullSound();
+  stopRest(true); // 自动结束休息
+  setStatus('✨ 精已回满！状态满满，继续修炼吧', 'learning');
+}
+
+// ============================================================
+// 任务分类（词库 + 用户词库 + 校正学习）
+// ============================================================
+function loadUserDict() {
+  try { return JSON.parse(localStorage.getItem('userDict')) || {}; } catch (e) { return {}; }
+}
+function saveUserDict(ud) {
+  try { localStorage.setItem('userDict', JSON.stringify(ud)); } catch (e) {}
+}
+function stripNoise(text) {
+  let t = text;
+  for (const w of NOISE_WORDS) t = t.split(w).join('');
+  return t;
+}
+function classifyTask(text) {
+  const ud = loadUserDict();
+  // 1) 用户词库优先（最长命中）
+  let bestDim = null, bestLen = 0;
+  for (const word in ud) {
+    if (text.includes(word) && word.length > bestLen) { bestDim = ud[word]; bestLen = word.length; }
+  }
+  if (bestDim) return bestDim;
+  // 2) 主词库：长词优先（更具体的关键词优先），同长按 DIM_ORDER 优先级
+  let all = [];
+  for (const dim of DIM_ORDER) {
+    for (const kw of MAIN_DICT[dim]) {
+      if (text.includes(kw)) all.push({ dim: dim, kw: kw });
+    }
+  }
+  all.sort(function(a, b) { return b.kw.length - a.kw.length; });
+  if (all.length) return all[0].dim;
+  // 3) 去噪后再匹配主词库
+  const clean = stripNoise(text);
+  if (clean && clean !== text) {
+    all = [];
+    for (const dim of DIM_ORDER) {
+      for (const kw of MAIN_DICT[dim]) {
+        if (clean.includes(kw)) all.push({ dim: dim, kw: kw });
+      }
+    }
+    all.sort(function(a, b) { return b.kw.length - a.kw.length; });
+    if (all.length) return all[0].dim;
+  }
+  // 4) 默认智
+  return '智';
+}
+// 用户纠正 → 存入用户词库（整句 + 去噪词，一次过关）
+function saveCorrection(task, dim) {
+  const ud = loadUserDict();
+  ud[task] = dim;
+  const clean = stripNoise(task).trim();
+  if (clean && clean !== task && clean.length >= 2) ud[clean] = dim;
+  saveUserDict(ud);
+}
+
+// ============================================================
+// 六维经验 / 总修为 / 境界
+// ============================================================
+function loadSkills() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('skills')); } catch (e) {}
+  if (!s || typeof s !== 'object') s = {};
+  const out = {};
+  for (const d of ALL_DIMS) out[d] = Math.max(0, Math.floor(s[d] || 0));
+  return out;
+}
+function saveSkills(s) {
+  try { localStorage.setItem('skills', JSON.stringify(s)); } catch (e) {}
+}
+function totalXpOf(skills) {
+  let sum = 0;
+  for (const d of ALL_DIMS) sum += skills[d] || 0;
+  return sum;
+}
+
+function loadRealm() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem('realm')); } catch (e) {}
+  if (!r || typeof r !== 'object') r = {};
+  return {
+    totalXp: Math.max(0, Math.floor(r.totalXp || 0)),
+    lastBreakthrough: r.lastBreakthrough || '炼气',
+    count: Math.max(0, Math.floor(r.count || 0))
+  };
+}
+function saveRealm(r) {
+  try { localStorage.setItem('realm', JSON.stringify(r)); } catch (e) {}
+}
+function realmNameFor(xp) {
+  let n = REALMS[0].name;
+  for (const r of REALMS) if (xp >= r.min) n = r.name;
+  return n;
+}
+function nextRealmInfo(xp) {
+  for (const r of REALMS) if (xp < r.min) return r;
+  return null;
+}
+// 境界进度（当前境界 → 下一境界）
+function realmProgress(realm) {
+  const next = nextRealmInfo(realm.totalXp);
+  const cur = realmNameFor(realm.totalXp);
+  if (!next) return { cur: cur, pct: 100, nextName: null, remain: 0 };
+  let curMin = 0;
+  for (const r of REALMS) if (r.name === cur) curMin = r.min;
+  const pct = Math.min(100, Math.round((realm.totalXp - curMin) / (next.min - curMin) * 100));
+  return { cur: cur, pct: pct, nextName: next.name, remain: next.min - realm.totalXp };
+}
+
+// ============================================================
+// 金币
+// ============================================================
+function loadCoins() {
+  const c = parseInt(localStorage.getItem('coins'), 10);
+  return isFinite(c) && c > 0 ? c : 0;
+}
+function saveCoins(c) {
+  try { localStorage.setItem('coins', String(Math.max(0, Math.floor(c)))); } catch (e) {}
+}
+function addCoins(n) {
+  const c = loadCoins() + Math.max(0, Math.floor(n));
+  saveCoins(c);
+  updateCoinBadge();
+  return c;
+}
+// 任务金币：时长(分) × 效率 × 能力加成（总修为越高产出越多）
+function calcTaskCoins(minutes, eff, totalXp) {
+  const bonus = 1 + (totalXp / 5000);
+  return Math.max(1, Math.round(minutes * eff * bonus));
+}
+function updateCoinBadge() {
+  document.getElementById('coinBadge').textContent = '🪙 ' + loadCoins();
+}
+
+// ============================================================
+// 会话状态
+// ============================================================
+let startTime = null;
+let currentTask = '';
+let currentDim = null;
+let pendingTask = null;   // 待确认分类的任务
+let pendingDim = null;    // 待确认的维度
+let restStart = null;
+let autoRestAfterEval = false;
+
+const ACTIVE_KEY = 'study_active_session';
+const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
+let pendingResume = false;
+
+function saveActiveSession() {
+  try { localStorage.setItem(ACTIVE_KEY, JSON.stringify({ start: startTime, task: currentTask, dim: currentDim })); } catch (e) {}
+}
+function clearActiveSession() {
+  try { localStorage.removeItem(ACTIVE_KEY); } catch (e) {}
+}
+function restoreActiveSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(ACTIVE_KEY));
+    if (!s || !s.start || !s.task) return;
+    const start = Number(s.start);
+    const now = Date.now();
+    if (!isFinite(start) || start > now + 5 * 60 * 1000) { clearActiveSession(); return; }
+    if (new Date(start).toDateString() !== new Date().toDateString()) { clearActiveSession(); return; }
+    if (now - start > MAX_SESSION_MS) { clearActiveSession(); return; }
+
+    startTime = start;
+    currentTask = s.task;
+    currentDim = s.dim || classifyTask(s.task);
+    pendingResume = true;
+    document.getElementById('taskInput').value = currentTask;
+    document.getElementById('taskInput').disabled = false;
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('startBtn').textContent = '▶ 继续修炼';
+    document.getElementById('stopBtn').disabled = true;
+    document.getElementById('restBtn').disabled = true;
+    hideClassifyArea();
+    setStatus('⏸ 检测到未结束的修炼「' + currentTask + '」' + formatElapsed() + '，点击「继续修炼」恢复', 'learning');
+  } catch (e) {}
+}
+function formatElapsed() {
+  if (!startTime) return '';
+  const sec = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return '（已修炼 ' + h + '小时' + m + '分' + s + '秒）';
+  if (m > 0) return '（已修炼 ' + m + '分' + s + '秒）';
+  return '（已修炼 ' + s + '秒）';
+}
+
+// ============================================================
+// 任务输入流程：输入 → 识别维度 → 校正/继续 → 开始计时
+// ============================================================
+function onTaskEnter() {
+  const task = document.getElementById('taskInput').value.trim();
+  if (!task) return;
+  if (startTime && !pendingResume) { alert('修炼中请专注，先结束再输入新任务哦~'); return; }
+  if (pendingResume) { start(); return; }
+  // 已确认同一任务 → 直接开始
+  if (pendingTask === task && pendingDim) { beginSession(); return; }
+  pendingTask = task;
+  pendingDim = classifyTask(task);
+  showClassifyArea();
+}
+function showClassifyArea() {
+  const area = document.getElementById('classifyArea');
+  document.getElementById('classifyText').innerHTML =
+    DIM_ICONS[pendingDim] + ' 已识别为 <b>【' + DIM_NAMES[pendingDim] + '】</b> · 现在开始加' + pendingDim + '点啦';
+  area.style.display = 'flex';
+  document.getElementById('continueBtn').textContent = '继续 ➤';
+}
+function hideClassifyArea() {
+  document.getElementById('classifyArea').style.display = 'none';
+}
+function fixDimension() {
+  if (!pendingTask) return;
+  document.getElementById('dimTaskText').textContent = pendingTask;
+  const grid = document.getElementById('dimGrid');
+  grid.innerHTML = '';
+  ALL_DIMS.forEach(function(d) {
+    const btn = document.createElement('button');
+    btn.className = 'dim-btn';
+    btn.innerHTML = DIM_ICONS[d] + ' ' + d + '<small>' + DIM_NAMES[d] + '</small>';
+    btn.onclick = function() {
+      saveCorrection(pendingTask, d);
+      pendingDim = d;
+      showClassifyArea();
+      hideModal('dimModal');
+      flashStatus('✅ 已记住：「' + pendingTask + '」→ ' + DIM_NAMES[d] + '，下次自动识别');
+    };
+    grid.appendChild(btn);
+  });
+  showModal('dimModal');
+}
+
+// ============================================================
+// 修炼流程
+// ============================================================
+function start() {
+  if (startTime) {
+    if (pendingResume) resumeSession();
+    return;
+  }
+  const task = document.getElementById('taskInput').value.trim();
+  if (!task) { alert('请先输入修炼内容哦~'); return; }
+  if (pendingTask === task && pendingDim) {
+    beginSession();
+  } else {
+    pendingTask = task;
+    pendingDim = classifyTask(task);
+    showClassifyArea();
+  }
+}
+function resumeSession() {
+  if (!startTime) return;
+  pendingResume = false;
+  initAudio();
+  document.getElementById('startBtn').textContent = '▶ 开始修炼';
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+  document.getElementById('restBtn').disabled = false;
+  document.getElementById('restBtn').textContent = '☕ 休息回精';
+  document.getElementById('taskInput').disabled = true;
+  const task = document.getElementById('taskInput').value.trim();
+  if (task !== currentTask) {
+    // 改写了任务 → 视为全新会话
+    clearActiveSession();
+    startTime = Date.now();
+    currentTask = task;
+    currentDim = classifyTask(task);
+    saveActiveSession();
+    setStatus('⏱ 修炼中：「' + task + '」· ' + DIM_ICONS[currentDim] + DIM_NAMES[currentDim], 'learning');
+  } else {
+    setStatus('⏱ 修炼中：「' + currentTask + '」（已恢复上次会话）· ' + DIM_ICONS[currentDim] + DIM_NAMES[currentDim], 'learning');
+  }
+  const j = loadJing();
+  j.mode = 'work';
+  saveJing(j);
+  saveActiveSession();
+}
+function beginSession() {
+  const task = pendingTask || document.getElementById('taskInput').value.trim();
+  if (!task) { alert('请先输入修炼内容哦~'); return; }
+  if (startTime) { alert('已经在修炼中啦，先结束再开始新的吧'); return; }
+  // 心力门槛（v5二期）：心力耗尽时需先抉择（走火入魔 / 坚强）或做心力任务回心
+  const xin0 = loadXinli();
+  if (xin0.value <= 0 && !xin0.demonic) {
+    checkDevilish();
+    setStatus('❤️ 心力枯竭（' + Math.floor(xin0.value) + '）——先做「心力任务」回心，或做出抉择', 'done');
+    return;
+  }
+  initAudio();
+  startTime = Date.now();
+  currentTask = task;
+  currentDim = pendingDim || classifyTask(task);
+  pendingTask = null;
+  pendingDim = null;
+  hideClassifyArea();
+
+  const j = loadJing();
+  j.mode = 'work';
+  saveJing(j);
+
+  setStatus('⏱ 修炼中：「' + task + '」· ' + DIM_ICONS[currentDim] + DIM_NAMES[currentDim], 'learning');
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+  document.getElementById('restBtn').disabled = false;
+  document.getElementById('restBtn').textContent = '☕ 休息回精';
+  document.getElementById('taskInput').disabled = true;
+
+  saveActiveSession();
+  updateJing(); // 立即刷新精值条为"修炼中 ▼"
+}
+
+// 结束打卡 → 弹自我评价
+function stop() {
+  if (!startTime) return;
+  initAudio();
+  playFinishSound();
+
+  const endTime = Date.now();
+  const durationSec = Math.floor((endTime - startTime) / 1000);
+  const minutes = Math.floor(durationSec / 60);
+  const seconds = durationSec % 60;
+
+  // 暂停精值扣减
+  const j = loadJing();
+  j.mode = 'idle';
+  saveJing(j);
+
+  // 记录待评价数据（不清 startTime，评价完成后才结算；中途刷新可恢复）
+  pendingEval = { endTime: endTime, durationSec: durationSec, minutes: minutes, seconds: seconds };
+  document.getElementById('evalSummary').innerHTML =
+    '「' + escapeHtml(currentTask) + '」<br>⏳ ' + minutes + ' 分 ' + seconds + ' 秒 · ' +
+    DIM_ICONS[currentDim] + ' ' + DIM_NAMES[currentDim] + '<br>（1 分钟 = 1 点基准）';
+  // v5三期：HP 自评默认值 —— 按时长自动建议（每 10 分钟 -1，可自行调 + / -）
+  const suggestDelta = -Math.max(1, Math.round(minutes / 10));
+  const deltaEl = document.getElementById('eXinliDelta');
+  deltaEl.value = Math.max(-30, Math.min(30, suggestDelta));
+  document.getElementById('eXinliDeltaV').textContent = (suggestDelta > 0 ? '+' : '') + suggestDelta;
+  showModal('evalModal');
+}
+let pendingEval = null;
+
+// 自我评价：高效100% / 一般60% / 昏沉30%（v5三期：附带心力 HP 自评）
+function pickEval(eff) {
+  if (!pendingEval) return;
+  const deltaEl = document.getElementById('eXinliDelta');
+  const xinliDelta = parseInt(deltaEl.value, 10) || 0;
+  finalizeSession(eff, xinliDelta);
+}
+
+function finalizeSession(eff, xinliDelta) {
+  if (!pendingEval || !startTime) return;
+  const ev = pendingEval;
+  pendingEval = null;
+
+  const endTime = ev.endTime;
+  const durationSec = ev.durationSec;
+  const minutes = ev.minutes;
+  const seconds = ev.seconds;
+  const startStr = fmtTime(startTime);
+  const endStr = fmtTime(endTime);
+
+  // 智力点：1分钟 = 1点 × 效率（走火入魔时经验砍半）
+  const xinS = loadXinli();
+  let xp = Math.round(minutes * eff);
+  if (xinS.demonic) xp = Math.floor(xp / 2);
+
+  // 六维经验 + 总修为
+  const skills = loadSkills();
+  skills[currentDim] = (skills[currentDim] || 0) + xp;
+  saveSkills(skills);
+  const realm = loadRealm();
+  realm.totalXp = totalXpOf(skills);
+  saveRealm(realm);
+
+  // 金币（能力加成）
+  const coins = calcTaskCoins(minutes, eff, realm.totalXp);
+  addCoins(coins);
+
+  // v5三期：HP 自评 —— 心力变化由用户每次打卡后自评（不再自动扣）
+  if (isFinite(xinliDelta) && xinliDelta !== 0) {
+    xinS.value += xinliDelta;
+    saveXinli(xinS);
+  }
+  checkDevilish();
+
+  // 记录
+  const records = loadRecords();
+  records.push({
+    type: 'task',
+    start: startStr, end: endStr,
+    minutes: minutes, seconds: seconds,
+    task: currentTask,
+    dim: currentDim,
+    eff: eff,
+    xp: xp,
+    coins: coins,
+    xinliDelta: (isFinite(xinliDelta) && xinliDelta !== 0) ? xinliDelta : 0
+  });
+  saveRecords(records);
+
+  hideModal('evalModal');
+  const effName = eff >= 0.95 ? '高效' : eff >= 0.75 ? '状态不错' : eff >= 0.55 ? '有点走神' : '昏昏沉沉';
+  const xinMsg = (isFinite(xinliDelta) && xinliDelta !== 0) ? ' · 💙心力' + (xinliDelta > 0 ? '+' : '') + xinliDelta : '';
+  setStatus('✅ 完成「' + currentTask + '」(' + minutes + '分' + seconds + '秒) · ' + DIM_ICONS[currentDim] + '+' + xp + '点 · 🪙+' + coins + ' · 评价：' + effName + xinMsg, 'done');
+
+  document.getElementById('startBtn').textContent = '▶ 开始修炼';
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = true;
+  document.getElementById('taskInput').disabled = false;
+  document.getElementById('taskInput').value = '';
+  document.getElementById('restBtn').disabled = false;
+  document.getElementById('restBtn').textContent = '☕ 休息回精';
+
+  startTime = null;
+  currentTask = '';
+  currentDim = null;
+  clearActiveSession();
+
+  // 突破计数（完成一次小任务）
+  completeCounted('任务');
+
+  renderRecords();
+  renderAll();
+  renderXinli();
+  renderPendingCards();
+  checkDimBreakthrough();
+
+  // v5二期：精尽后当前工作结束 → 试炼邀约出现（不打断心流）
+  if (trialOfferPending()) { setTimeout(showTrialOffer, 200); }
+
+  // 评价后自动进入休息回精（点"休息回精"结束打卡的场景）
+  if (autoRestAfterEval) {
+    autoRestAfterEval = false;
+    setTimeout(startRest, 300);
+  }
+}
+
+// 休息回精（v5二期 Bug 修复 a：休息中再点一次 → 结束休息）
+function requestRest() {
+  if (restStart !== null) { stopRest(false); return; }
+  if (startTime) {
+    if (pendingResume) return;
+    autoRestAfterEval = true;
+    stop();
+  } else {
+    startRest();
+  }
+}
+function startRest() {
+  initAudio();
+  const j0 = loadJing();
+  if (j0.remainingSec >= j0.limit * 60) {
+    setStatus('✨ 精已满，无需休息，直接修炼吧', 'learning');
+    return;
+  }
+  restStart = Date.now();
+  const j = loadJing();
+  j.mode = 'rest';
+  if (j.remainingSec <= 0) j.exhaustedAlerted = false;
+  saveJing(j);
+
+  setStatus('☕ 休息回精中…精值正在回升（再点一次结束休息）', 'learning');
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = true;
+  document.getElementById('restBtn').disabled = false;
+  document.getElementById('restBtn').textContent = '⏹ 结束休息';
+  document.getElementById('taskInput').disabled = false;
+  document.getElementById('taskInput').value = '';
+  hideClassifyArea();
+  pendingTask = null; pendingDim = null;
+  updateJing();
+}
+function stopRest(silent) {
+  if (restStart === null) return;
+  const durSec = Math.floor((Date.now() - restStart) / 1000);
+  const j = loadJing();
+  j.mode = 'idle';
+  saveJing(j);
+
+  if (durSec >= 10) {
+    const records = loadRecords();
+    records.push({
+      type: 'rest',
+      start: fmtTime(restStart),
+      end: fmtTime(Date.now()),
+      minutes: Math.floor(durSec / 60),
+      seconds: durSec % 60,
+      task: '休息回精'
+    });
+    saveRecords(records);
+  }
+  restStart = null;
+  if (!silent) {
+    setStatus('🍃 休息结束，精回 ' + fmtSec(j.remainingSec) + '，继续修炼吧', 'learning');
+  }
+  document.getElementById('restBtn').textContent = '☕ 休息回精';
+  document.getElementById('restBtn').disabled = false;
+  document.getElementById('startBtn').disabled = false;
+  updateJing(); // 立即刷新精值条为"待机"
+  renderRecords();
+  renderAll();
+}
+
+// ============================================================
+// 突破机制（简化大任务：每完成 3 次任务/试炼 → 检查突破）
+// ============================================================
+function completeCounted(kind) {
+  const realm = loadRealm();
+  const skills = loadSkills();
+  realm.totalXp = totalXpOf(skills);
+  realm.count = (realm.count || 0) + 1;
+  saveRealm(realm);
+
+  if (realm.count % 3 === 0) {
+    const cur = realmNameFor(realm.totalXp);
+    if (cur !== realm.lastBreakthrough) {
+      realm.lastBreakthrough = cur;
+      saveRealm(realm);
+      initAudio();
+      playBreakthroughSound();
+      showBreakthrough(true, cur);
+    } else {
+      saveRealm(realm);
+      showBreakthrough(false, cur);
+    }
+  }
+  updateRealmBadge();
+}
+function showBreakthrough(isNew, curName) {
+  const realm = loadRealm();
+  const prog = realmProgress(realm);
+  document.getElementById('btIcon').textContent = isNew ? '✨' : '📿';
+  document.getElementById('btTitle').textContent = isNew ? '突破！' : '根基稳固';
+  document.getElementById('btText').innerHTML = isNew
+    ? '你已完成 3 次修行，修为精进，境界提升至【' + curName + '】！<br>大道可期，继续前行。'
+    : '3 次修行完成，境界【' + curName + '】根基愈发稳固。<br>距【' + prog.nextName + '】还差 ' + prog.remain + ' 修为，再接再厉！';
+  document.getElementById('btProgress').style.width = prog.pct + '%';
+  showModal('breakthroughModal');
+}
+function openBreakthroughInfo() {
+  const realm = loadRealm();
+  const prog = realmProgress(realm);
+  document.getElementById('btIcon').textContent = '⚔️';
+  document.getElementById('btTitle').textContent = '当前境界：' + prog.cur;
+  document.getElementById('btText').innerHTML = '总修为 ' + realm.totalXp + ' · 已修行 ' + realm.count + ' 次' +
+    (prog.nextName ? '<br>距【' + prog.nextName + '】还差 ' + prog.remain + ' 修为' : '<br>已至巅峰，飞升在望！');
+  document.getElementById('btProgress').style.width = prog.pct + '%';
+  showModal('breakthroughModal');
+}
+function updateRealmBadge() {
+  const realm = loadRealm();
+  document.getElementById('realmBadge').textContent = '⚔️ ' + realmNameFor(realm.totalXp);
+  document.getElementById('totalXpText').textContent = realm.totalXp;
+  updateAscendBtn();
+}
+
+// ============================================================
+// 升仙契机（v5三期）：德智体美劳全面发展（或单项极致）才能触发境界突破
+// ============================================================
+function ascendRequirement() {
+  // 下一境界索引（0=炼气→筑基…9=飞升）；已至巅峰则用巅峰档
+  let nextIdx = 0;
+  for (let i = 0; i < REALMS.length; i++) {
+    if (realmTotalXp() >= REALMS[i].min) nextIdx = i;
+  }
+  const targetIdx = Math.min(REALMS.length - 1, nextIdx + 1);
+  // 全面发展：五维各 >= 15×境界档；单项极致：单维 >= 45×境界档
+  return {
+    targetIdx: targetIdx,
+    balancedNeed: targetIdx * 15,
+    extremeNeed: targetIdx * 45
+  };
+}
+function realmTotalXp() {
+  try { return loadRealm().totalXp || 0; } catch (e) { return 0; }
+}
+// 未达标 → 置灰 + 提示最短板；达标 → 高亮可突破
+function updateAscendBtn() {
+  const btn = document.getElementById('ascendBtn');
+  const hintEl = document.getElementById('ascendHint');
+  if (!btn || !hintEl) return;
+  const skills = loadSkills();
+  const req = ascendRequirement();
+  const fiveVals = DIMS.map(function(d) { return skills[d] || 0; });
+  const fiveMin = Math.min.apply(null, fiveVals);
+  const fiveMax = Math.max.apply(null, fiveVals);
+  const balanced = fiveMin >= req.balancedNeed;
+  const extreme = fiveMax >= req.extremeNeed;
+  const nextName = REALMS[req.targetIdx].name;
+  const curName = realmNameFor(realmTotalXp());
+
+  if (balanced || extreme) {
+    btn.disabled = false;
+    btn.classList.add('ready');
+    btn.textContent = '☯ 得道成仙 · 契机已至';
+    btn.title = '点击查看突破进度';
+    hintEl.innerHTML = balanced
+      ? '五维均衡（各 ≥ ' + req.balancedNeed + '）达成 —— 可冲击【' + nextName + '】'
+      : '单项极致（≥ ' + req.extremeNeed + '）达成 —— 可冲击【' + nextName + '】';
+  } else {
+    btn.disabled = true;
+    btn.classList.remove('ready');
+    btn.textContent = '☯ 得道成仙（契机未至）';
+    // 找出最短板维度，给具体督促提示
+    let weakest = DIMS[0], weakestVal = Infinity;
+    DIMS.forEach(function(d) {
+      const v = skills[d] || 0;
+      if (v < weakestVal) { weakestVal = v; weakest = d; }
+    });
+    const need = Math.max(req.balancedNeed, req.extremeNeed > 0 ? Math.ceil(req.extremeNeed / 3) : 0);
+    const hint = balanced || extreme ? '' :
+      (weakestVal < req.balancedNeed
+        ? '你的「' + DIM_NAMES[weakest] + '」还不够（' + weakestVal + '/' + req.balancedNeed + '），去' + (weakest === '体' ? '运动' : weakest === '德' ? '做好事' : weakest === '美' ? '创作' : weakest === '劳' ? '劳动' : '学习') + '吧'
+        : '五维尚可，但离单项极致（≥ ' + req.extremeNeed + '）还差一点');
+    btn.title = '当前境界 ' + curName + ' · 需五维各 ≥ ' + req.balancedNeed + '（全面发展）或单维 ≥ ' + req.extremeNeed + '（单项极致）';
+    hintEl.innerHTML = '契机未至 · ' + hint;
+  }
+}
+// 达标后点击：展示突破契机详情
+function openAscend() {
+  const realm = loadRealm();
+  const prog = realmProgress(realm);
+  const req = ascendRequirement();
+  const skills = loadSkills();
+  const fiveVals = DIMS.map(function(d) { return skills[d] || 0; });
+  const fiveMin = Math.min.apply(null, fiveVals);
+  const fiveMax = Math.max.apply(null, fiveVals);
+  const balanced = fiveMin >= req.balancedNeed;
+  const extreme = fiveMax >= req.extremeNeed;
+  const nextName = prog.nextName || '飞升';
+  if (!balanced && !extreme) {
+    // 未达标：提示缺什么（防御：按钮 disabled 时不应走到这）
+    updateAscendBtn();
+    return;
+  }
+  const mode = balanced ? '全面发展' : '单项极致';
+  document.getElementById('btIcon').textContent = '☯';
+  document.getElementById('btTitle').textContent = '得道成仙 · 契机已至';
+  document.getElementById('btText').innerHTML =
+    '你以「' + mode + '」达成升仙契机：' +
+    (balanced ? '德智体美劳各 ≥ ' + req.balancedNeed : '某一维度 ≥ ' + req.extremeNeed) + '。<br>' +
+    '当前境界 <b>' + prog.cur + '</b> · 总修为 ' + realm.totalXp +
+    (prog.nextName ? '<br>距【' + nextName + '】还差 ' + prog.remain + ' 修为，继续积累，巅峰可期！' : '<br>已至巅峰，飞升在望！');
+  document.getElementById('btProgress').style.width = prog.pct + '%';
+  showModal('breakthroughModal');
+}
+
+// ============================================================
+// 小试炼系统
+// ============================================================
+function loadTrials() {
+  try { return JSON.parse(localStorage.getItem('trials')) || { history: [] }; }
+  catch (e) { return { history: [] }; }
+}
+function saveTrials(t) {
+  try { localStorage.setItem('trials', JSON.stringify(t)); } catch (e) {}
+}
+
+let currentTrial = null;   // { dim, trial }（当前进行中的试炼）
+let trialPhotoData = null; // base64（已压缩）
+
+// ---------- 试炼状态（v5二期：不打断 / 24h 挂起 / 3次突破 / 宝藏诱惑） ----------
+function loadTrialState() {
+  try { return JSON.parse(localStorage.getItem('trial_state')) || {}; } catch (e) { return {}; }
+}
+function saveTrialState(s) { try { localStorage.setItem('trial_state', JSON.stringify(s)); } catch (e) {} }
+function trialOfferPending() { return !!loadTrialState().offerPending; }
+const TRIAL_DEADLINE_MS = 24 * 60 * 60 * 1000;
+
+function generateTrial() {
+  const skills = loadSkills();
+  const hist = loadTrials().history;
+  const doneNames = {};
+  hist.forEach(function(h) { doneNames[h.task] = true; });
+
+  // 短板优先：经验最低的维度（含「心」，心维试炼保留）
+  const sortedDims = ALL_DIMS.slice().sort(function(a, b) { return (skills[a] || 0) - (skills[b] || 0); });
+  for (const dim of sortedDims) {
+    const pool = TRIAL_POOL[dim] || [];
+    const avail = pool.filter(function(t) { return !doneNames[t.name]; });
+    if (avail.length > 0) {
+      return { dim: dim, trial: avail[Math.floor(Math.random() * avail.length)] };
+    }
+  }
+  // 全部做过 → 随机再来
+  const dim = sortedDims[0];
+  const pool = TRIAL_POOL[dim] || TRIAL_POOL['心'];
+  return { dim: dim, trial: pool[Math.floor(Math.random() * pool.length)] };
+}
+
+// v5三期：三选一 —— 生成 n 个互不重复的试炼选项（短板维度优先，尽量覆盖不同维度）
+function generateTrialOptions(n) {
+  const skills = loadSkills();
+  const hist = loadTrials().history;
+  const doneNames = {};
+  hist.forEach(function(h) { doneNames[h.task] = true; });
+
+  const sortedDims = ALL_DIMS.slice().sort(function(a, b) { return (skills[a] || 0) - (skills[b] || 0); });
+  const picked = [];
+  const usedNames = {};
+  function tryPick(dim) {
+    const pool = TRIAL_POOL[dim] || [];
+    const avail = pool.filter(function(t) { return !doneNames[t.name] && !usedNames[t.name]; });
+    if (avail.length > 0) {
+      const t = avail[Math.floor(Math.random() * avail.length)];
+      usedNames[t.name] = true;
+      picked.push({ dim: dim, trial: t });
+      return true;
+    }
+    return false;
+  }
+  // 第一轮：按短板维度顺序各取一个（优先维度多样性）
+  for (const dim of sortedDims) {
+    if (picked.length >= n) break;
+    tryPick(dim);
+  }
+  // 第二轮：补足（仍从未做过/未选过的里挑）
+  let guard = 0;
+  while (picked.length < n && guard < 80) {
+    guard++;
+    let got = false;
+    for (const dim of sortedDims) {
+      if (tryPick(dim)) { got = true; break; }
+    }
+    if (!got) {
+      // 实在没有了 → 允许重复历史试炼（换一个描述池里的）
+      const dim = sortedDims[Math.floor(Math.random() * sortedDims.length)];
+      const pool = TRIAL_POOL[dim] || TRIAL_POOL['心'];
+      const t = pool[Math.floor(Math.random() * pool.length)];
+      if (!usedNames[t.name]) { usedNames[t.name] = true; picked.push({ dim: dim, trial: t }); }
+    }
+  }
+  // 极端兜底：仍不足则直接随机
+  while (picked.length < n) {
+    const dim = sortedDims[Math.floor(Math.random() * sortedDims.length)];
+    const pool = TRIAL_POOL[dim] || TRIAL_POOL['心'];
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    if (!usedNames[t.name]) { usedNames[t.name] = true; picked.push({ dim: dim, trial: t }); }
+  }
+  return picked;
+}
+
+// 试炼邀约：精尽后、当前工作结束时弹出（三选一 + 可刷新 1 次，不打断深度集中）
+let trialOptions = [];      // 当前展示的 3 个选项
+let trialRefreshUsed = false; // 本次邀约是否已用过刷新（仅 1 次）
+
+function renderTrialOptions() {
+  const xin = loadXinli();
+  const canAccept = xin.value > 0 || xin.demonic;
+  const j = loadJing();
+  const list = document.getElementById('trialOfferList');
+  list.innerHTML = trialOptions.map(function(o, idx) {
+    const t = o.trial;
+    return '<button class="trial-opt" ' + (canAccept ? '' : 'disabled style="opacity:0.55;cursor:not-allowed"') + ' onclick="acceptTrialOption(' + idx + ')">' +
+      '<span class="to-icon">' + DIM_ICONS[o.dim] + '</span>' +
+      '<span class="to-main"><span class="to-name">' + escapeHtml(t.name) + '</span>' +
+      '<span class="to-desc">' + escapeHtml(t.desc) + '</span></span>' +
+      '<span class="to-dur">⏳ ' + escapeHtml(t.dur) + '</span>' +
+      '</button>';
+  }).join('') +
+    '<div class="trial-reward">🎁 任选其一奖励：🪙 +20 金币 · 对应维度 +10 经验 · 完成 3 次试炼 → 精上限 ' + fmtLimit(j.limit) + ' → ' + fmtLimit(nextLimit(j.limit)) +
+    (canAccept ? '' : '<br><span class="bt-warn">⚠️ 心力枯竭，需先做「心力任务」回心才能接受挑战</span>') + '</div>';
+  const refreshBtn = document.getElementById('trialRefreshBtn');
+  refreshBtn.disabled = trialRefreshUsed;
+  refreshBtn.style.opacity = trialRefreshUsed ? 0.5 : 1;
+  refreshBtn.textContent = trialRefreshUsed ? '🔄 已刷新过（机会用完了）' : '🔄 刷新换一批（仅 1 次）';
+  document.getElementById('trialRefreshNote').textContent =
+    trialRefreshUsed ? '本批已是最终选择，接受或挂起吧' : '好货不等人，刷新前想清楚哦';
+}
+
+function showTrialOffer() {
+  trialPhotoData = null;
+  trialRefreshUsed = false;
+  trialOptions = generateTrialOptions(3);
+  renderTrialOptions();
+  showModal('trialOfferModal');
+}
+
+// 刷新 1 次：换一批 3 个选项（与上一批不重复），用完即锁
+function refreshTrialOffer() {
+  if (trialRefreshUsed) { flashStatus('🔄 只能刷新 1 次哦，本批已是最终选择'); return; }
+  const oldNames = {};
+  trialOptions.forEach(function(o) { oldNames[o.trial.name] = true; });
+  trialRefreshUsed = true;
+  let fresh = generateTrialOptions(3);
+  // 尽量与上一批不同（允许极端情况下重复）
+  let tries = 0;
+  while (tries < 10 && fresh.every(function(o) { return oldNames[o.trial.name]; })) {
+    fresh = generateTrialOptions(3);
+    tries++;
+  }
+  trialOptions = fresh;
+  renderTrialOptions();
+  initAudio(); playCoinSound();
+  flashStatus('🔄 新一批试炼降临，把握机会（仅此一次刷新）');
+}
+
+// 接受第 idx 个选项
+function acceptTrialOption(idx) {
+  const o = trialOptions[idx];
+  if (!o) return;
+  currentTrial = o;
+  const xin = loadXinli();
+  if (xin.value <= 0 && !xin.demonic) { alert('心力枯竭，先做点照顾自己的事（心力任务）再来挑战吧~'); return; }
+  const now = Date.now();
+  const ts = loadTrialState();
+  ts.offerPending = false;
+  ts.active = { dim: o.dim, trial: o.trial, acceptedAt: now, deadline: now + TRIAL_DEADLINE_MS, urged: false };
+  saveTrialState(ts);
+  hideModal('trialOfferModal');
+  initAudio(); playCoinSound();
+  setStatus('⚔️ 试炼已接受：「' + o.trial.name + '」24 小时内完成，逾期将消散。主界面已挂起待办卡', 'learning');
+  currentTrial = null;
+  renderPendingCards();
+}
+
+function acceptTrial() {
+  // 兼容旧调用（单选项场景）：直接接受第一个
+  if (trialOptions.length > 0) { acceptTrialOption(0); return; }
+  if (!currentTrial) return;
+  const xin = loadXinli();
+  if (xin.value <= 0 && !xin.demonic) { alert('心力枯竭，先做点照顾自己的事（心力任务）再来挑战吧~'); return; }
+  const now = Date.now();
+  const ts = loadTrialState();
+  ts.offerPending = false;
+  ts.active = { dim: currentTrial.dim, trial: currentTrial.trial, acceptedAt: now, deadline: now + TRIAL_DEADLINE_MS, urged: false };
+  saveTrialState(ts);
+  hideModal('trialOfferModal');
+  initAudio(); playCoinSound();
+  setStatus('⚔️ 试炼已接受：「' + currentTrial.trial.name + '」24 小时内完成，逾期将消散。主界面已挂起待办卡', 'learning');
+  currentTrial = null;
+  renderPendingCards();
+}
+
+// 暂不挑战 → 挂起（不算消失），待办卡可随时重新接受；Bug b 修复
+function declineTrialOffer() {
+  hideModal('trialOfferModal');
+  setStatus('⚔️ 试炼邀约已挂起，在主界面待办卡可随时接受', 'learning');
+  renderPendingCards();
+}
+
+// 完成模态：打开进行中试炼的完成表单
+function openTrialComplete() {
+  const ts = loadTrialState();
+  if (!ts.active) return;
+  currentTrial = { dim: ts.active.dim, trial: ts.active.trial };
+  trialPhotoData = null;
+  document.getElementById('trialPhotoPreview').innerHTML = '';
+  document.getElementById('trialNote').value = '';
+  document.getElementById('trialPhotoInput').value = '';
+  const t = currentTrial.trial;
+  document.getElementById('trialInfo').innerHTML =
+    '<div class="t-name">' + DIM_ICONS[currentTrial.dim] + ' ' + escapeHtml(t.name) + '</div>' +
+    '<div>' + escapeHtml(t.desc) + '</div>' +
+    '<div class="trial-reward">🎁 奖励：🪙 +20 金币 · ' + DIM_ICONS[currentTrial.dim] + ' +10 经验 · 试炼进度 ' + (loadTrials().completed || 0) + '/3（满 3 次突破精上限）</div>';
+  showModal('trialModal');
+}
+
+// 回头再完成 → 挂起（不算消失），Bug b 修复
+function deferTrial() {
+  hideModal('trialModal');
+  setStatus('⚔️ 试炼已挂起，主界面待办卡可随时回来完成（24h 内有效）', 'learning');
+  renderPendingCards();
+}
+
+// 取消试炼：宝藏诱惑提醒
+function cancelTrialConfirm() {
+  const ts = loadTrialState();
+  document.getElementById('cancelTrialText').textContent =
+    ts.active ? '有宝藏在完成试炼之后 —— 「' + ts.active.trial.name + '」的奖励：金币、经验、3 次突破精上限。你忍心取消吗？' : '有宝藏在完成试炼之后，你忍心取消吗？';
+  showModal('cancelTrialModal');
+}
+
+function cancelTrial() {
+  const ts = loadTrialState();
+  ts.active = null;
+  ts.offerPending = false;
+  saveTrialState(ts);
+  hideModal('cancelTrialModal');
+  setStatus('🍃 试炼已取消。精尽之机已过，好好休息，下次破境再战', 'done');
+  currentTrial = null;
+  renderPendingCards();
+}
+
+// 超时未完成 → 消失
+function checkTrialDeadline() {
+  const ts = loadTrialState();
+  if (!ts.active) return;
+  const remain = ts.active.deadline - Date.now();
+  if (remain <= 0) {
+    ts.active = null;
+    ts.offerPending = false;
+    saveTrialState(ts);
+    initAudio(); playAlarmSound();
+    setStatus('💨 试炼超时未完成，已消散。精尽时再来挑战吧', 'done');
+    renderPendingCards();
+    return;
+  }
+  // 催办：剩余不足 6 小时
+  if (remain < 6 * 3600 * 1000 && !ts.active.urged) {
+    ts.active.urged = true;
+    saveTrialState(ts);
+    initAudio(); playBeep(523.25, 0.2, 2);
+    setStatus('⏰ 试炼「' + ts.active.trial.name + '」即将消散！剩余不足 6 小时，快去完成', 'done');
+  }
+}
+
+function onTrialPhoto(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  compressImage(file, function(dataUrl) {
+    trialPhotoData = dataUrl;
+    document.getElementById('trialPhotoPreview').innerHTML =
+      '<img src="' + dataUrl + '" alt="试炼照片" />';
+  });
+}
+// 图片压缩：最大 720px 宽、JPEG 0.6，控制 localStorage 容量
+function compressImage(file, cb) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const maxW = 720;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.6));
+    };
+    img.onerror = function() { cb(null); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitTrial() {
+  if (!currentTrial) return;
+  const note = document.getElementById('trialNote').value.trim();
+  const photo = trialPhotoData;
+  if (!note && !photo) { alert('请拍照或写点感想再提交哦~'); return; }
+  if (photo && photo.length > 900000) { alert('照片太大，换一张小点的试试~'); return; }
+
+  initAudio();
+  playBreakthroughSound();
+
+  const t = currentTrial;
+  const xin = loadXinli();
+  let xp = 10;
+  if (xin.demonic) xp = 5; // 走火入魔：经验砍半
+
+  const skills = loadSkills();
+  skills[t.dim] = (skills[t.dim] || 0) + xp;
+  saveSkills(skills);
+
+  const realm = loadRealm();
+  realm.totalXp = totalXpOf(skills);
+  saveRealm(realm);
+
+  addCoins(20);
+
+  // 试炼记录（图片 base64 存在本机 localStorage，不上传云端）
+  const trials = loadTrials();
+  trials.completed = (trials.completed || 0) + 1;
+  trials.history.push({
+    task: t.trial.name,
+    dim: t.dim,
+    note: note,
+    hasPhoto: !!photo,
+    photo: photo,
+    coins: 20,
+    xp: xp,
+    time: new Date().toLocaleString()
+  });
+  saveTrials(trials);
+
+  // 今日记录
+  const records = loadRecords();
+  records.push({
+    type: 'trial',
+    task: t.trial.name,
+    dim: t.dim,
+    note: note,
+    hasPhoto: !!photo,
+    coins: 20,
+    xp: xp
+  });
+  saveRecords(records);
+
+  // 解除挂起（无论是否突破，本次试炼完成）
+  const ts = loadTrialState();
+  ts.active = null;
+  ts.offerPending = false;
+  saveTrialState(ts);
+
+  currentTrial = null;
+  trialPhotoData = null;
+  hideModal('trialModal');
+
+  // v5二期：必须完成 3 次试炼才提升精上限（突破）
+  if (trials.completed % 3 === 0) {
+    const j = loadJing();
+    const newLimit = nextLimit(j.limit);
+    j.limit = newLimit;
+    j.remainingSec = Math.max(j.remainingSec, newLimit * 60);
+    j.mode = 'idle';
+    j.exhaustedAlerted = false;
+    saveJing(j);
+    playBreakthroughSound();
+    showCelebrate('✨', '精上限突破！', '第 ' + trials.completed + ' 次试炼完成！精上限提升至 <b>' + fmtLimit(newLimit) + '</b>，精值已回满。');
+    setStatus('🎉 第 ' + trials.completed + ' 次试炼完成！精上限提升至 ' + fmtLimit(newLimit), 'learning');
+  } else {
+    setStatus('🎉 试炼「' + t.trial.name + '」完成！还差 ' + (3 - (trials.completed % 3)) + ' 次试炼即可突破精上限 · 🪙+20', 'learning');
+  }
+
+  completeCounted('试炼');
+  checkDimBreakthrough();
+  renderXinli();
+  renderRecords();
+  renderAll();
+  renderPendingCards();
+}
+
+// ============================================================
+// 时钟 & 精值 tick
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('realtime').textContent =
+    '实时 ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+  document.getElementById('date').textContent =
+    now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+
+  const el = document.getElementById('time');
+  const j = loadJing();
+  if (j.mode === 'rest' && restStart) {
+    // 休息中：大时钟显示休息计时
+    const sec = Math.max(0, Math.floor((Date.now() - restStart) / 1000));
+    el.textContent = pad2(Math.floor(sec / 3600)) + ':' + pad2(Math.floor((sec % 3600) / 60)) + ':' + pad2(sec % 60);
+  } else if (startTime && !pendingResume) {
+    const sec = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+    el.textContent = pad2(Math.floor(sec / 3600)) + ':' + pad2(Math.floor((sec % 3600) / 60)) + ':' + pad2(sec % 60);
+  } else {
+    el.textContent = '00:00:00';
+  }
+}
+function tick() {
+  updateClock();
+  updateJing();
+  renderXinli();
+  checkTrialDeadline();
+  updateTrialCountdown();
+}
+setInterval(tick, 500);
+
+// ============================================================
+// 记录渲染
+// ============================================================
+function renderRecords() {
+  const records = loadRecords();
+  const list = document.getElementById('recordsList');
+
+  if (records.length === 0) {
+    list.innerHTML = '<div class="empty">今日还未有记录</div>';
+    document.getElementById('totalTime').textContent = '0 分钟';
+    if (periodState.type === 'day') renderPeriodStats();
+    return;
+  }
+
+  let totalSec = 0;
+  let html = '';
+  records.forEach(function(r) {
+    const type = r.type || 'task';
+    const m = r.minutes || 0, s = r.seconds || 0;
+    if (type === 'task') totalSec += m * 60 + s;
+
+    if (type === 'rest') {
+      html += '<div class="record-item rec-rest">' +
+        '<span class="record-time">' + escapeHtml(r.start) + ' - ' + escapeHtml(r.end) + '</span>' +
+        '<span class="record-task">☕ ' + m + '分' + s + '秒 · 回精</span>' +
+        '</div>';
+    } else if (type === 'trial') {
+      html += '<div class="record-item rec-trial">' +
+        '<span class="record-time">⚔️ 试炼</span>' +
+        '<span class="record-task">' + escapeHtml(r.task) +
+        (r.hasPhoto ? ' 📷' : '') +
+        ' <span class="rec-gain">+' + (r.xp || 0) + DIM_ICONS[r.dim || '心'] + ' · 🪙+' + (r.coins || 0) + '</span></span>' +
+        '</div>';
+    } else if (type === 'todo') {
+      html += '<div class="record-item rec-trial">' +
+        '<span class="record-time">✅ 待办</span>' +
+        '<span class="record-task">' + escapeHtml(r.task) +
+        ' <span class="rec-gain">+' + (r.xp || 0) + DIM_ICONS[r.dim || '智'] + ' · 🪙+' + (r.coins || 0) + '</span></span>' +
+        '</div>';
+    } else if (type === 'emotion') {
+      html += '<div class="record-item rec-rest" style="color:#8c3b1e">' +
+        '<span class="record-time">💔 负面事件</span>' +
+        '<span class="record-task">' + escapeHtml(r.task) +
+        ' <span class="rec-gain">❤️ -' + (r.deduct || 0) + '</span></span>' +
+        '</div>';
+    } else if (type === 'xinli') {
+      html += '<div class="record-item rec-rest">' +
+        '<span class="record-time">🍵 心力任务</span>' +
+        '<span class="record-task">' + escapeHtml(r.task) +
+        ' <span class="rec-gain">❤️ +' + (r.gain || 0) + '</span></span>' +
+        '</div>';
+    } else {
+      html += '<div class="record-item">' +
+        '<span class="record-time">' + escapeHtml(r.start) + (r.quick ? ' · 📝补录' : '') + ' - ' + escapeHtml(r.end) + '</span>' +
+        '<span class="record-task">' + escapeHtml(r.task) +
+        (r.dim ? ' <span class="rec-gain">' + DIM_ICONS[r.dim] + '+' + (r.xp || 0) + ' · 🪙+' + (r.coins || 0) + '</span>' : '') +
+        '</span></div>';
+    }
+  });
+  list.innerHTML = html;
+
+  const total = document.getElementById('totalTime');
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) total.textContent = h + ' 小时 ' + m + ' 分钟 ' + s + ' 秒';
+  else if (m > 0) total.textContent = m + ' 分钟 ' + s + ' 秒';
+  else total.textContent = s + ' 秒';
+
+  if (periodState.type === 'day') renderPeriodStats();
+}
+
+// ============================================================
+// 统计图表（保留：条状图 + 盘状图，只统计 task 类型）
+// ============================================================
+const CHART_COLORS = ['#8c3b1e', '#a0713f', '#6d9d6d', '#c96f5a', '#4a7a4a', '#b8573f', '#9a7448', '#7a9a6d', '#c8a06a', '#5d3a1a'];
+function formatDurationText(totalSec) {
+  if (!totalSec || totalSec <= 0) return '不足1分钟';
+  const totalMin = Math.floor(totalSec / 60);
+  if (totalMin === 0) return '不足1分钟';
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return h + '小时' + (m > 0 ? m + '分钟' : '');
+  return totalMin + '分钟';
+}
+function aggregateTasks(records) {
+  const map = {};
+  records.forEach(function(r) {
+    if ((r.type || 'task') !== 'task') return;
+    const task = String(r.task || '未命名').trim() || '未命名';
+    const sec = (r.minutes || 0) * 60 + (r.seconds || 0);
+    if (sec > 0) map[task] = (map[task] || 0) + sec;
+  });
+  return Object.keys(map).map(function(task) { return { task: task, sec: map[task] }; })
+    .sort(function(a, b) { return b.sec - a.sec; });
+}
+
+const chartTooltip = document.getElementById('chartTooltip');
+function showTooltip(e, item, totalSec) {
+  const pct = totalSec > 0 ? (item.sec / totalSec * 100).toFixed(1) : '0.0';
+  chartTooltip.innerHTML =
+    '<div class="tt-task">' + escapeHtml(item.task) + '</div>' +
+    '<div class="tt-time">⏳ ' + formatDurationText(item.sec) + ' · 占 ' + pct + '%</div>';
+  chartTooltip.style.display = 'block';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  const pad = 14;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  const w = chartTooltip.offsetWidth;
+  const h = chartTooltip.offsetHeight;
+  if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+  chartTooltip.style.left = x + 'px';
+  chartTooltip.style.top = y + 'px';
+}
+function hideTooltip() { chartTooltip.style.display = 'none'; }
+function bindHover(el, item, totalSec) {
+  el.addEventListener('mouseenter', function(ev) { showTooltip(ev, item, totalSec); });
+  el.addEventListener('mousemove', moveTooltip);
+  el.addEventListener('mouseleave', hideTooltip);
+}
+function polarToCartesian(cx, cy, r, angleDeg) {
+  const a = (angleDeg - 90) * Math.PI / 180;
+  return { x: +(cx + r * Math.cos(a)).toFixed(2), y: +(cy + r * Math.sin(a)).toFixed(2) };
+}
+function donutSlicePath(cx, cy, rOuter, rInner, startAngle, endAngle) {
+  const large = (endAngle - startAngle) > 180 ? 1 : 0;
+  const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+  const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+  const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+  const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+  return 'M ' + p1.x + ' ' + p1.y +
+    ' A ' + rOuter + ' ' + rOuter + ' 0 ' + large + ' 1 ' + p2.x + ' ' + p2.y +
+    ' L ' + p3.x + ' ' + p3.y +
+    ' A ' + rInner + ' ' + rInner + ' 0 ' + large + ' 0 ' + p4.x + ' ' + p4.y + ' Z';
+}
+// ============================================================
+// 统计回顾：日 / 周 / 月 / 年（薄荷健康式回顾 + 年度惊叹反馈 + 关键词提取）
+// ============================================================
+const periodState = { type: 'day', offset: 0 };
+
+function setPeriod(t) {
+  periodState.type = t;
+  periodState.offset = 0;
+  document.querySelectorAll('.period-tab').forEach(function(b) {
+    b.classList.toggle('active', b.getAttribute('data-t') === t);
+  });
+  renderPeriodStats();
+}
+function periodNav(dir) {
+  periodState.offset += dir;
+  renderPeriodStats();
+}
+
+// 日期工具（本地时区安全）
+function parseDateKey(key) {
+  const p = key.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2]);
+}
+function dateKeyOf(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function addDays(d, n) {
+  const nd = new Date(d);
+  nd.setDate(nd.getDate() + n);
+  return nd;
+}
+
+function periodRange() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const t = periodState.type;
+  const off = periodState.offset;
+  if (t === 'day') {
+    const d = addDays(today, off);
+    return { start: d, end: d, label: dateKeyOf(d) };
+  }
+  if (t === 'week') {
+    const base = addDays(today, off * 7);
+    const dow = (base.getDay() + 6) % 7; // 周一为一周开始
+    const start = addDays(base, -dow);
+    const end = addDays(start, 6);
+    return { start: start, end: end, label: dateKeyOf(start).slice(5) + ' ~ ' + dateKeyOf(end).slice(5) };
+  }
+  if (t === 'month') {
+    const d = new Date(today.getFullYear(), today.getMonth() + off, 1);
+    const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return { start: d, end: end, label: d.getFullYear() + '年' + (d.getMonth() + 1) + '月' };
+  }
+  const y = today.getFullYear() + off;
+  return { start: new Date(y, 0, 1), end: new Date(y, 11, 31), label: y + '年' };
+}
+
+function recordsInRange(range) {
+  const all = getAllRecords();
+  const out = [];
+  const startK = dateKeyOf(range.start);
+  const endK = dateKeyOf(range.end);
+  Object.keys(all).forEach(function(k) {
+    if (k >= startK && k <= endK) out.push.apply(out, all[k]);
+  });
+  return out;
+}
+function minutesOf(r) { return (r.minutes || 0) + ((r.seconds || 0) / 60); }
+
+function formatHoursNice(totalMin) {
+  if (totalMin < 60) return Math.round(totalMin) + ' 分钟';
+  const h = totalMin / 60;
+  if (h >= 100) return Math.round(h) + ' 小时';
+  return (Math.round(h * 10) / 10) + ' 小时';
+}
+
+function renderPeriodStats() {
+  const range = periodRange();
+  document.getElementById('periodLabel').textContent = range.label;
+  const content = document.getElementById('periodContent');
+  const t = periodState.type;
+  if (t === 'day') { renderPeriodDay(content, range); return; }
+  if (t === 'week') { renderPeriodWeek(content, range); return; }
+  if (t === 'month') { renderPeriodMonth(content, range); return; }
+  renderPeriodYear(content, range);
+}
+
+// 维度时长分布 chips
+function dimChipsHtml(records) {
+  const dimMin = {};
+  records.forEach(function(r) {
+    if ((r.type || 'task') !== 'task') return;
+    const d = r.dim || '智';
+    dimMin[d] = (dimMin[d] || 0) + minutesOf(r);
+  });
+  return DIMS.map(function(d) {
+    if (!dimMin[d]) return '';
+    return '<span class="dim-chip">' + DIM_ICONS[d] + d + ' <b>' + formatHoursNice(dimMin[d]) + '</b></span>';
+  }).join('');
+}
+
+// 日视图：记录列表 + 条状图 + 盘状图
+function renderPeriodDay(content, range) {
+  const key = dateKeyOf(range.start);
+  const records = loadRecordsByKey(key);
+  const items = aggregateTasks(records);
+  const totalSec = items.reduce(function(s, it) { return s + it.sec; }, 0);
+
+  if (records.length === 0) {
+    content.innerHTML = '<div class="period-empty">这一天没有记录 📖</div>';
+    return;
+  }
+  let listHtml = '';
+  records.forEach(function(r) {
+    const type = r.type || 'task';
+    const m = r.minutes || 0, s = r.seconds || 0;
+    if (type === 'rest') {
+      listHtml += '<div class="record-item" style="color:#3d6b3d"><span class="record-time">' + escapeHtml(r.start) + '-' + escapeHtml(r.end) + '</span><span>☕ 回精 ' + m + '分' + s + '秒</span></div>';
+    } else if (type === 'trial') {
+      listHtml += '<div class="record-item" style="color:#7a5c00"><span class="record-time">⚔️ 试炼</span><span>' + escapeHtml(r.task) + ' +' + (r.xp || 0) + DIM_ICONS[r.dim || '心'] + '</span></div>';
+    } else if (type === 'todo') {
+      listHtml += '<div class="record-item" style="color:#7a5c00"><span class="record-time">✅ 待办</span><span>' + escapeHtml(r.task) + ' +' + (r.xp || 0) + DIM_ICONS[r.dim || '智'] + '</span></div>';
+    } else if (type === 'emotion') {
+      listHtml += '<div class="record-item" style="color:#8c3b1e"><span class="record-time">💔 情绪</span><span>' + escapeHtml(r.task) + ' 心-' + (r.deduct || 0) + '</span></div>';
+    } else if (type === 'xinli') {
+      listHtml += '<div class="record-item" style="color:#3d6b3d"><span class="record-time">🍵 心力任务</span><span>' + escapeHtml(r.task) + ' 心+' + (r.gain || 0) + '</span></div>';
+    } else {
+      listHtml += '<div class="record-item"><span class="record-time">' + escapeHtml(r.start) + (r.quick ? '·📝' : '') + '-' + escapeHtml(r.end) + '</span><span>' + escapeHtml(r.task) + ' ' + DIM_ICONS[r.dim || '智'] + '+' + (r.xp || 0) + '</span></div>';
+    }
+  });
+
+  let html = '<div class="period-records">' + listHtml + '</div>' +
+    '<div class="period-total">⏳ 当日修炼 <span>' + formatDurationText(totalSec) + '</span></div>' +
+    '<div class="dim-chips">' + dimChipsHtml(records) + '</div>';
+
+  // 条状图 + 盘状图（沿用旧样式）
+  const maxSec = items.length ? items[0].sec : 1;
+  let barHtml = '';
+  items.forEach(function(it, i) {
+    const pct = Math.max(4, Math.round(it.sec / maxSec * 100));
+    barHtml += '<div class="bar-row">' +
+      '<span class="bar-label" title="' + escapeHtml(it.task) + '">' + escapeHtml(it.task) + '</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + CHART_COLORS[i % CHART_COLORS.length] + ';"></div></div>' +
+      '<span class="bar-value">' + formatDurationText(it.sec) + '</span></div>';
+  });
+  const cx = 100, cy = 100, rO = 84, rI = 56;
+  let angle = 0, slicesHtml = '';
+  items.forEach(function(it, i) {
+    const sweep = it.sec / totalSec * 360;
+    slicesHtml += '<path class="donut-slice" d="' + donutSlicePath(cx, cy, rO, rI, angle, angle + sweep) + '" fill="' + CHART_COLORS[i % CHART_COLORS.length] + '" stroke="#fffaf2" stroke-width="1.5"/>';
+    angle += sweep;
+  });
+  let legendHtml = '';
+  items.forEach(function(it, i) {
+    legendHtml += '<span class="legend-item"><span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + ';"></span>' + escapeHtml(it.task) + '</span>';
+  });
+  html += '<div class="stats-grid">' +
+    '<div class="stat-card"><h4>☯ 时长条状图</h4><div class="bar-chart">' + (barHtml || '<div class="stats-empty">无计时记录</div>') + '</div></div>' +
+    '<div class="stat-card"><h4>🌿 时长盘状图</h4><div class="donut-wrap">' +
+    (items.length ? '<svg class="donut-svg" viewBox="0 0 200 200">' + slicesHtml +
+      '<text class="donut-center-text donut-center-total" x="100" y="96" text-anchor="middle">' + formatDurationText(totalSec) + '</text>' +
+      '<text class="donut-center-text donut-center-label" x="100" y="116" text-anchor="middle">当日修炼</text></svg>' +
+      '<div class="donut-legend">' + legendHtml + '</div>' : '<div class="stats-empty">无计时记录</div>') +
+    '</div></div></div>';
+  content.innerHTML = html;
+  content.querySelectorAll('.bar-row').forEach(function(el, i) { if (items[i]) bindHover(el, items[i], totalSec); });
+  content.querySelectorAll('.donut-slice').forEach(function(el, i) { if (items[i]) bindHover(el, items[i], totalSec); });
+  content.querySelectorAll('.legend-item').forEach(function(el, i) { if (items[i]) bindHover(el, items[i], totalSec); });
+}
+
+// 迷你柱状图（周 / 月 / 年维度）
+function miniBarsHtml(labels, values, maxVal) {
+  let html = '<div class="mini-bars-row">';
+  labels.forEach(function(lb, i) {
+    const v = values[i] || 0;
+    const h = maxVal > 0 ? Math.max(2, Math.round(v / maxVal * 60)) : 2;
+    html += '<div class="mini-bar-wrap"><div class="mini-bar"><div class="mb-fill" style="height:' + h + 'px"></div>' +
+      (v > 0 ? '<div class="mb-label">' + formatHoursNice(v) + '</div>' : '') +
+      '</div><div class="mb-day">' + lb + '</div></div>';
+  });
+  return html + '</div>';
+}
+
+function renderPeriodWeek(content, range) {
+  const records = recordsInRange(range);
+  const totalMin = records.reduce(function(s, r) { return (r.type || 'task') === 'task' ? s + minutesOf(r) : s; }, 0);
+  if (totalMin <= 0) { content.innerHTML = '<div class="period-empty">这一周没有修炼记录 📖</div>'; return; }
+  const labels = [], values = [], byDay = {};
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(range.start, i);
+    const k = dateKeyOf(d);
+    labels.push(String(d.getMonth() + 1) + '/' + d.getDate());
+    byDay[k] = 0;
+  }
+  const all = getAllRecords();
+  Object.keys(byDay).forEach(function(k) {
+    (all[k] || []).forEach(function(r) {
+      if ((r.type || 'task') === 'task') byDay[k] += minutesOf(r);
+    });
+  });
+  Object.keys(byDay).forEach(function(k) { values.push(byDay[k]); });
+  const maxVal = Math.max.apply(null, values.concat([1]));
+  content.innerHTML =
+    '<div class="period-total">⏳ 本周修炼 <span>' + formatHoursNice(totalMin) + '</span></div>' +
+    '<div class="dim-chips">' + dimChipsHtml(records) + '</div>' +
+    miniBarsHtml(labels, values, maxVal) +
+    '<div class="period-records" style="margin-top:8px">' + topTasksOf(records, 3) + '</div>';
+}
+
+function renderPeriodMonth(content, range) {
+  const records = recordsInRange(range);
+  const totalMin = records.reduce(function(s, r) { return (r.type || 'task') === 'task' ? s + minutesOf(r) : s; }, 0);
+  if (totalMin <= 0) { content.innerHTML = '<div class="period-empty">这个月没有修炼记录 📖</div>'; return; }
+  const labels = [], values = [];
+  const daysInMonth = range.end.getDate();
+  for (let i = 1; i <= daysInMonth; i++) { labels.push(String(i)); values.push(0); }
+  Object.keys(getAllRecords()).forEach(function(k) {
+    if (k >= dateKeyOf(range.start) && k <= dateKeyOf(range.end)) {
+      const day = parseInt(k.slice(8), 10);
+      loadRecordsByKey(k).forEach(function(r) {
+        if ((r.type || 'task') === 'task') values[day - 1] += minutesOf(r);
+      });
+    }
+  });
+  const maxVal = Math.max.apply(null, values.concat([1]));
+  content.innerHTML =
+    '<div class="period-total">⏳ 本月修炼 <span>' + formatHoursNice(totalMin) + '</span></div>' +
+    '<div class="dim-chips">' + dimChipsHtml(records) + '</div>' +
+    miniBarsHtml(labels, values, maxVal) +
+    '<div class="period-records" style="margin-top:8px">' + topTasksOf(records, 5) + '</div>';
+}
+
+// 年视图：惊叹式反馈 + 关键词提取 + 设计哲学
+function renderPeriodYear(content, range) {
+  const records = recordsInRange(range);
+  const totalMin = records.reduce(function(s, r) { return (r.type || 'task') === 'task' ? s + minutesOf(r) : s; }, 0);
+  const labels = [], values = [];
+  for (let m = 1; m <= 12; m++) { labels.push(m + '月'); values.push(0); }
+  Object.keys(getAllRecords()).forEach(function(k) {
+    if (k >= dateKeyOf(range.start) && k <= dateKeyOf(range.end)) {
+      const month = parseInt(k.slice(5, 7), 10);
+      loadRecordsByKey(k).forEach(function(r) {
+        if ((r.type || 'task') === 'task') values[month - 1] += minutesOf(r);
+      });
+    }
+  });
+  const maxVal = Math.max.apply(null, values.concat([1]));
+  if (totalMin <= 0) {
+    content.innerHTML = '<div class="period-empty">这一年还没有修炼记录 📖</div>';
+    return;
+  }
+  const totalText = formatHoursNice(totalMin);
+  const top = topTaskOf(records);
+  const k1 = '🎉 你一年修炼了 <b>' + totalText + '</b>！';
+  const k2 = top && top.sec >= 60
+    ? '你竟然花了 <b>' + formatHoursNice(top.sec / 60) + '</b> 在「' + escapeHtml(top.task) + '」上！'
+    : '点滴积累，亦是修行。';
+  const k3 = '情绪如流水，可欠可补；能力如磐石，只增不减——这些时长，都是你磐石般的积累。';
+  content.innerHTML =
+    '<div class="amaze-banner"><div class="a1">' + k1 + '</div><div class="a2">' + k2 + '</div><div class="a3">' + k3 + '</div></div>' +
+    '<div class="period-total">⏳ 全年修炼 <span>' + totalText + '</span></div>' +
+    '<div class="dim-chips">' + dimChipsHtml(records) + '</div>' +
+    miniBarsHtml(labels, values, maxVal) +
+    '<div class="period-records" style="margin-top:8px">' + topTasksOf(records, 5) + '</div>';
+}
+
+function topTaskOf(records) {
+  const items = aggregateTasks(records);
+  return items.length ? items[0] : null;
+}
+function topTasksOf(records, n) {
+  const items = aggregateTasks(records);
+  if (!items.length) return '<div class="empty">暂无计时记录</div>';
+  return items.slice(0, n).map(function(it) {
+    return '<div class="record-item"><span class="record-time">⏳ ' + formatDurationText(it.sec) + '</span><span class="record-task">' + escapeHtml(it.task) + '</span></div>';
+  }).join('');
+}
+
+// ============================================================
+// 六维雷达图（Canvas）
+// ============================================================
+function drawRadar() {
+  const canvas = document.getElementById('radarCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2 - 4, R = 78; // 五边形
+  const skills = loadSkills();
+  const vals = DIMS.map(function(d) { return skills[d] || 0; });
+  // 刻度上限：至少 100，或最高值向上取整到 50 的倍数
+  const maxVal = Math.max(100, Math.ceil(Math.max.apply(null, vals.concat([0])) / 50) * 50);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // 网格（5 层五边形）
+  ctx.strokeStyle = 'rgba(160,113,63,0.30)';
+  ctx.fillStyle = 'rgba(160,113,63,0.12)';
+  ctx.lineWidth = 1;
+  for (let level = 5; level >= 1; level--) {
+    const r = R * level / 5;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const pt = polarToCartesian(cx, cy, r, -90 + i * 72);
+      if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    if (level === 5) ctx.fill();
+    ctx.stroke();
+  }
+  // 轴线
+  DIMS.forEach(function(d, i) {
+    const pt = polarToCartesian(cx, cy, R, -90 + i * 72);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+  });
+
+  // 数据多边形
+  const maxR = R * 0.94;
+  ctx.beginPath();
+  vals.forEach(function(v, i) {
+    const r = maxR * v / maxVal;
+    const pt = polarToCartesian(cx, cy, r, -90 + i * 72);
+    if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(184,134,11,0.28)';
+  ctx.fill();
+  ctx.strokeStyle = '#a0713f';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // 顶点圆点 + 数值
+  vals.forEach(function(v, i) {
+    const r = maxR * v / maxVal;
+    const pt = polarToCartesian(cx, cy, r, -90 + i * 72);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#8c3b1e';
+    ctx.fill();
+    ctx.strokeStyle = '#fffaf2';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // 数值文本（顶点外侧）
+    const lt = polarToCartesian(cx, cy, r + 14, -90 + i * 72);
+    ctx.fillStyle = '#9a7448';
+    ctx.font = '10px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(v), lt.x, lt.y);
+  });
+
+  // 维度标签（外圈）
+  ctx.font = 'bold 13px "STKaiti", "KaiTi", "楷体", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#5d3a1a';
+  DIMS.forEach(function(d, i) {
+    const pt = polarToCartesian(cx, cy, R + 19, -90 + i * 72);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(DIM_ICONS[d] + d, pt.x, pt.y);
+  });
+}
+function renderSkillLegend() {
+  const skills = loadSkills();
+  const bt = loadDimBt();
+  const el = document.getElementById('skillLegend');
+  el.innerHTML = DIMS.map(function(d) {
+    const lv = bt[d] || 0;
+    const star = lv > 0 ? ' <span style="color:#b8860b" title="突破 ' + lv + ' 次 · ' + ((DIM_BT_TITLES[d] || [])[lv - 1] || '') + '">✨' + lv + '</span>' : '';
+    return '<span>' + DIM_ICONS[d] + d + ' <b>' + (skills[d] || 0) + '</b>' + star + '</span>';
+  }).join(' · ');
+}
+
+// ============================================================
+// 装备阁（金币商店）
+// ============================================================
+function loadOwned() {
+  try { return JSON.parse(localStorage.getItem('shop_owned')) || []; } catch (e) { return []; }
+}
+function saveOwned(arr) {
+  try { localStorage.setItem('shop_owned', JSON.stringify(arr)); } catch (e) {}
+}
+function openShop() {
+  renderShop();
+  showModal('shopModal');
+}
+function renderShop() {
+  const coins = loadCoins();
+  const owned = loadOwned();
+  document.getElementById('shopCoins').textContent = coins;
+  const list = document.getElementById('shopList');
+  list.innerHTML = '';
+  SHOP_ITEMS.forEach(function(item) {
+    const has = owned.indexOf(item.id) >= 0;
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML =
+      '<span class="s-icon">' + item.icon + '</span>' +
+      '<span class="s-info"><span class="s-name">' + escapeHtml(item.name) + '</span>' +
+      '<div class="s-desc">' + escapeHtml(item.desc) + '</div></span>' +
+      '<span class="s-price">' + (has ? '已拥有' : '🪙 ' + item.price) + '</span>' +
+      '<button class="buy-btn" ' + (has ? 'disabled' : (coins < item.price ? 'disabled' : '')) + '>' +
+      (has ? '✓' : '购买') + '</button>';
+    if (!has) {
+      row.querySelector('.buy-btn').onclick = function() { buyItem(item); };
+    }
+    list.appendChild(row);
+  });
+}
+function buyItem(item) {
+  const coins = loadCoins();
+  const owned = loadOwned();
+  if (owned.indexOf(item.id) >= 0) return;
+  if (coins < item.price) { alert('金币不足，再修炼修炼吧~'); return; }
+  saveCoins(coins - item.price);
+  owned.push(item.id);
+  saveOwned(owned);
+  updateCoinBadge();
+  initAudio();
+  playCoinSound();
+  renderShop();
+  flashStatus('🛡️ 已获得「' + item.name + '」！');
+}
+
+// ============================================================
+// 模态工具 & 状态栏
+// ============================================================
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function hideModal(id) { document.getElementById(id).classList.remove('show'); }
+function setStatus(text, cls) {
+  const el = document.getElementById('status');
+  el.textContent = text;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function flashStatus(text) {
+  const el = document.getElementById('status');
+  el.textContent = text;
+  el.className = 'status';
+  clearTimeout(flashStatus._t);
+  flashStatus._t = setTimeout(function() {
+    el.className = 'status';
+  }, 3000);
+}
+
+// 点击遮罩关闭（自我评价 / 走火入魔除外——必须做出选择）
+document.querySelectorAll('.modal-mask').forEach(function(mask) {
+  mask.addEventListener('click', function(e) {
+    if (e.target !== mask) return;
+    if (mask.id === 'evalModal' || mask.id === 'devilModal') return;
+    if (mask.id === 'emotionModal') { skipEmotion(); return; }
+    hideModal(mask.id);
+  });
+});
+
+// ============================================================
+// 心力系统（v5二期：初始100 / 倒扣可负 / 任务恢复 / 心力门槛 / 走火入魔）
+// ============================================================
+const XINLI_INIT = 100;
+function loadXinli() {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem('xinli')); } catch (e) {}
+  if (!x || typeof x !== 'object') x = {};
+  return {
+    value: isFinite(x.value) ? x.value : XINLI_INIT,
+    max: Math.max(1, Math.floor(x.max || XINLI_INIT)),
+    demonic: !!x.demonic,
+    devilishShown: !!x.devilishShown,
+    emotionsSinceBreakthrough: Math.max(0, Math.floor(x.emotionsSinceBreakthrough || 0))
+  };
+}
+function saveXinli(x) { try { localStorage.setItem('xinli', JSON.stringify(x)); } catch (e) {} }
+
+// 心力任务提示池（v5三期：低心力时随机给一条具体建议）
+const XINLI_HINTS = [
+  '试试撸猫 15 分钟？🐱 毛茸茸最治愈',
+  '泡杯热茶 / 咖啡，发呆 30 分钟 ☕',
+  '出门散个步，让风带走烦躁 🚶',
+  '找朋友聊两句，别一个人扛 💬',
+  '涂涂画画，乱画也行 🎨',
+  '正念冥想 10 分钟，只关注呼吸 🧘',
+  '洗个热水澡，把疲惫冲走 🛁',
+  '今晚早点睡，天塌不下来 🌙'
+];
+function renderXinli() {
+  const x = loadXinli();
+  if (x.value > 0 && x.devilishShown) { x.devilishShown = false; saveXinli(x); }
+  const timeEl = document.getElementById('xinliTime');
+  timeEl.textContent = Math.floor(x.value) + ' / ' + x.max;
+  timeEl.classList.toggle('warn', x.value <= 20);
+  const modeEl = document.getElementById('xinliMode');
+  if (x.demonic) { modeEl.textContent = '走火入魔 🔥'; modeEl.className = 'jing-mode working'; }
+  else if (x.value <= 0) { modeEl.textContent = '枯竭'; modeEl.className = 'jing-mode working'; }
+  else if (x.value <= 20) { modeEl.textContent = '危险 ⚠️'; modeEl.className = 'jing-mode resting'; }
+  else { modeEl.textContent = '平稳'; modeEl.className = 'jing-mode'; }
+  const fill = document.getElementById('xinliFill');
+  const pct = x.max > 0 ? x.value / x.max : 0;
+  fill.style.width = Math.max(0, Math.min(100, pct * 100)) + '%';
+  fill.className = 'xinli-fill ' + (x.value <= 20 ? 'danger' : x.value <= 60 ? 'warn' : 'ok');
+  const track = document.getElementById('xinliTrack');
+  track.classList.toggle('blink', x.value <= 0);
+  const hint = document.getElementById('xinliHint');
+  // v5三期：心力任务按钮条件触发 —— 只在心境恶劣时（心力低 / 负面事件后 / 走火入魔）出现
+  const lowMood = x.value <= 20 || x.demonic;
+  const taskBtn = document.getElementById('xinliTaskBtn');
+  if (taskBtn) taskBtn.style.display = lowMood ? '' : 'none';
+  // 提示按心力值稳定取一条（值不变提示不变，避免每 0.5s tick 闪烁）
+  const hintIdx = (Math.abs(Math.floor(x.value)) + (x.demonic ? 1 : 0)) % XINLI_HINTS.length;
+  if (x.demonic) hint.textContent = '🔥 走火入魔：经验砍半 · ' + XINLI_HINTS[hintIdx];
+  else if (x.value <= 20) hint.textContent = '⚠️ 心力低：' + XINLI_HINTS[hintIdx];
+  else hint.textContent = '心力只能靠「照顾自己」恢复';
+}
+
+// 心力任务（恢复：不能靠时间自然回，必须主动做）
+const XINLI_TASKS = [
+  { icon: '🐱', name: '撸猫 15 分钟', gain: 15 },
+  { icon: '☕', name: '喝咖啡发呆 30 分钟', gain: 30 },
+  { icon: '🚶', name: '散步 20 分钟', gain: 20 },
+  { icon: '💬', name: '和朋友聊天', gain: 25 },
+  { icon: '🎨', name: '涂色 / 画画放松', gain: 20 },
+  { icon: '🧘', name: '正念冥想 10 分钟', gain: 10 },
+  { icon: '🛁', name: '洗个热水澡', gain: 15 },
+  { icon: '🌙', name: '早睡一小时', gain: 25 }
+];
+function openXinliRecover() {
+  const x = loadXinli();
+  document.getElementById('xinliModalValue').textContent = Math.floor(x.value) + ' / ' + x.max;
+  const grid = document.getElementById('xinliTaskGrid');
+  grid.innerHTML = '';
+  XINLI_TASKS.forEach(function(t) {
+    const btn = document.createElement('button');
+    btn.className = 'xinli-task-btn';
+    btn.innerHTML = t.icon + ' ' + escapeHtml(t.name) + '<small>+ ' + t.gain + ' 心力</small>';
+    btn.onclick = function() { applyXinliTask(t); };
+    grid.appendChild(btn);
+  });
+  showModal('xinliModal');
+}
+function applyXinliTask(t) {
+  const x = loadXinli();
+  const before = x.value;
+  x.value = Math.min(x.max, x.value + t.gain);
+  if (x.value > 0) { x.demonic = false; x.devilishShown = false; } // 回心解除走火入魔
+  saveXinli(x);
+  initAudio(); playRestFullSound();
+  const gain = Math.floor(x.value - before);
+  const records = loadRecords();
+  records.push({ type: 'xinli', task: t.name, gain: gain });
+  saveRecords(records);
+  document.getElementById('xinliModalValue').textContent = Math.floor(x.value) + ' / ' + x.max;
+  flashStatus('🍵 ' + t.name + ' · 心力 +' + gain + '，照顾自己也是修行');
+  renderRecords();
+  renderXinli();
+  renderPendingCards();
+}
+
+// 心力门槛：心力耗尽时开始新修炼 / 触发走火入魔抉择
+function checkDevilish() {
+  const x = loadXinli();
+  if (x.value <= 0 && !x.demonic && !x.devilishShown) {
+    x.devilishShown = true;
+    saveXinli(x);
+    document.getElementById('devilText').innerHTML =
+      '心力已耗尽（当前 <b>' + Math.floor(x.value) + ' / ' + x.max + '</b>）。<br>心为流水，枯竭时可欠，但需抉择——' +
+      '<br>· 🔪 硬撑：继续修炼，但此后所有经验收获减半，直到心力恢复' +
+      '<br>· 💪 坚强：直面低谷，心力上限 +50 并立即回满';
+    showModal('devilModal');
+    return true;
+  }
+  return false;
+}
+function devilChoice(kind) {
+  const x = loadXinli();
+  if (kind === 'push') {
+    x.demonic = true;
+    x.devilishShown = false;
+    saveXinli(x);
+    hideModal('devilModal');
+    initAudio(); playAlarmSound();
+    setStatus('🔥 走火入魔：此后经验收获砍半，做点照顾自己的事（心力任务）可解除', 'done');
+  } else {
+    x.max += 50;
+    x.value = x.max;
+    x.demonic = false;
+    x.devilishShown = false;
+    saveXinli(x);
+    hideModal('devilModal');
+    initAudio(); playBreakthroughSound();
+    showCelebrate('💪', '选择坚强', '心力上限提升至 <b>' + x.max + '</b> 并已回满。<br>低谷不可怕，看见它，就是转机。');
+    setStatus('💪 选择坚强：心力上限 +50，已回满', 'learning');
+  }
+  renderXinli();
+  renderPendingCards();
+}
+
+// ============================================================
+// 负面事件 · 情绪记录窗（心理学引导 + 心力扣减可调 + 今日剩余心力可视化）
+// ============================================================
+function loadEmotions() {
+  try { return JSON.parse(localStorage.getItem('emotions')) || []; } catch (e) { return []; }
+}
+function saveEmotions(arr) {
+  try { localStorage.setItem('emotions', JSON.stringify(arr.slice(-80))); } catch (e) {}
+}
+function openEmotionModal() {
+  document.getElementById('eWhat').value = '';
+  document.getElementById('eFeeling').selectedIndex = 0;
+  document.getElementById('eMood').value = 4;
+  document.getElementById('eMoodV').textContent = '4';
+  document.getElementById('ePlan').value = '';
+  document.getElementById('eDeduct').value = 15;
+  document.getElementById('eDeductV').textContent = '15';
+  updateEmotionPreview();
+  showModal('emotionModal');
+}
+function updateEmotionPreview() {
+  const x = loadXinli();
+  const d = parseInt(document.getElementById('eDeduct').value, 10) || 0;
+  document.getElementById('eDeductV').textContent = d;
+  document.getElementById('emotionPreview').innerHTML =
+    '今日剩余心力：<b>' + Math.floor(x.value) + '</b> → 记录后将变为 <b>' + Math.floor(x.value - d) + '</b>';
+}
+function recordEmotion() {
+  const what = document.getElementById('eWhat').value.trim();
+  const feeling = document.getElementById('eFeeling').value;
+  const mood = parseInt(document.getElementById('eMood').value, 10) || 5;
+  const plan = document.getElementById('ePlan').value.trim();
+  const deduct = Math.min(50, Math.max(0, parseInt(document.getElementById('eDeduct').value, 10) || 0));
+  const x = loadXinli();
+  x.value -= deduct;
+  x.emotionsSinceBreakthrough = (x.emotionsSinceBreakthrough || 0) + 1;
+  saveXinli(x);
+  const emos = loadEmotions();
+  emos.push({
+    date: todayKey(), time: fmtTime(Date.now()),
+    what: what || '（未填写）', feeling: feeling, mood: mood, plan: plan, deduct: deduct
+  });
+  saveEmotions(emos);
+  const records = loadRecords();
+  records.push({ type: 'emotion', task: what || feeling, deduct: deduct, feeling: feeling, mood: mood });
+  saveRecords(records);
+  hideModal('emotionModal');
+  initAudio(); playAlarmSound();
+  flashStatus('💔 已记录。情绪是流水，看见它、接纳它，心力 -' + deduct);
+  renderRecords();
+  renderXinli();
+  renderPendingCards();
+  checkDevilish();
+  maybeTriggerXinliBreakthrough();
+}
+function skipEmotion() {
+  hideModal('emotionModal');
+  flashStatus('已跳过。想记录时，随时回来 🌿');
+}
+
+// ============================================================
+// 心力突破：定期翻出过去的崩溃记录 → 认知重评 → 心力上限提升
+// ============================================================
+let xinliBtShown = false;
+function maybeTriggerXinliBreakthrough() {
+  const x = loadXinli();
+  const emos = loadEmotions();
+  if (x.emotionsSinceBreakthrough >= 3 && emos.length > 0 && !xinliBtShown) {
+    xinliBtShown = true;
+    const pick = emos[Math.floor(Math.random() * emos.length)];
+    document.getElementById('xinliBtText').innerHTML =
+      '<div class="t-name">📖 过去的崩溃记录</div>' +
+      '<div>' + escapeHtml(pick.date) + ' ' + escapeHtml(pick.time || '') + ' 你写下：</div>' +
+      '<div style="margin:6px 0;color:#8c3b1e">「' + escapeHtml(pick.what || '（未填写）') + '」</div>' +
+      '<div>当时你感觉 ' + escapeHtml(pick.feeling || '') + '，情绪自评 ' + (pick.mood || '-') + '/10' +
+      (pick.plan ? '，你打算：' + escapeHtml(pick.plan) : '') + '。</div>' +
+      '<div class="trial-reward">☀️ 认知重评（心理学依据）：现在回看这件事，你有什么看法？无论看法如何，心力上限 +20</div>';
+    document.getElementById('xinliBtNote').value = '';
+    showModal('xinliBtModal');
+  }
+}
+function submitXinliBt() {
+  const x = loadXinli();
+  x.max += 20;
+  x.value = Math.min(x.value + 20, x.max);
+  x.emotionsSinceBreakthrough = 0;
+  saveXinli(x);
+  xinliBtShown = false;
+  hideModal('xinliBtModal');
+  initAudio(); playBreakthroughSound();
+  showCelebrate('☀️', '心力突破', '回看旧事，心境已不同。<br>心力上限 +20（当前 ' + x.max + '）。');
+  renderXinli();
+}
+function laterXinliBt() {
+  xinliBtShown = false;
+  hideModal('xinliBtModal');
+}
+
+// ============================================================
+// 记事板 · 待办（自动识别维度 / 完成 +100 维度经验 + 金币 / 历史）
+// ============================================================
+function loadTodos() {
+  try { return JSON.parse(localStorage.getItem('todos')) || { items: [], nextId: 1 }; }
+  catch (e) { return { items: [], nextId: 1 }; }
+}
+function saveTodos(t) { try { localStorage.setItem('todos', JSON.stringify(t)); } catch (e) {} }
+const TODO_REWARD_XP = 100;
+const TODO_REWARD_COINS = 10;
+
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const t = loadTodos();
+  t.items.push({
+    id: t.nextId++, text: text, dim: classifyTask(text),
+    done: false, createdAt: Date.now(), date: todayKey(),
+    isBt: false
+  });
+  saveTodos(t);
+  input.value = '';
+  initAudio(); playCoinSound();
+  renderTodos();
+}
+function renderTodos() {
+  const t = loadTodos();
+  const list = document.getElementById('todoList');
+  if (!t.items.length) {
+    list.innerHTML = '<div class="empty">暂无待办，记下想做的事吧 ✨</div>';
+    return;
+  }
+  list.innerHTML = t.items.map(function(it) {
+    const btTag = it.isBt ? '<span class="todo-bt">⚡突破任务</span>' : '';
+    return '<div class="todo-item">' +
+      '<input type="checkbox" ' + (it.done ? 'checked' : '') + ' onchange="completeTodo(' + it.id + ')">' +
+      '<span class="todo-text' + (it.done ? ' done' : '') + '" onclick="completeTodo(' + it.id + ')">' + escapeHtml(it.text) + '</span>' +
+      '<span class="todo-dim" title="' + escapeHtml(DIM_NAMES[it.dim] || '') + '">' + (DIM_ICONS[it.dim] || '🧠') + '</span>' +
+      btTag +
+      '<button class="todo-del" onclick="deleteTodo(' + it.id + ')" title="删除">✕</button>' +
+      '</div>';
+  }).join('');
+}
+function completeTodo(id) {
+  const t = loadTodos();
+  const it = t.items.filter(function(i) { return i.id === id; })[0];
+  if (!it || it.done) return;
+  it.done = true;
+  it.doneAt = Date.now();
+  saveTodos(t);
+  if (it.isBt) { handleDimBtTodo(it); return; }
+  // 普通待办：固定 +100 对应维度经验 / 金币
+  const xin = loadXinli();
+  let xp = TODO_REWARD_XP;
+  if (xin.demonic) xp = 50;
+  const skills = loadSkills();
+  skills[it.dim] = (skills[it.dim] || 0) + xp;
+  saveSkills(skills);
+  const realm = loadRealm();
+  realm.totalXp = totalXpOf(skills);
+  saveRealm(realm);
+  addCoins(TODO_REWARD_COINS);
+  const records = loadRecords();
+  records.push({ type: 'todo', task: it.text, dim: it.dim, xp: xp, coins: TODO_REWARD_COINS });
+  saveRecords(records);
+  initAudio(); playCoinSound();
+  flashStatus('✅ 待办完成：「' + it.text + '」' + DIM_ICONS[it.dim] + '+' + xp + ' · 🪙+' + TODO_REWARD_COINS);
+  renderTodos();
+  renderRecords();
+  renderAll();
+  checkDimBreakthrough();
+}
+function deleteTodo(id) {
+  const t = loadTodos();
+  const it = t.items.filter(function(i) { return i.id === id; })[0];
+  if (!it) return;
+  if (!it.done && !confirm('删除待办「' + it.text + '」？')) return;
+  t.items = t.items.filter(function(i) { return i.id !== id; });
+  saveTodos(t);
+  renderTodos();
+}
+function openTodoHistory() {
+  const t = loadTodos();
+  const done = t.items.filter(function(i) { return i.done; }).sort(function(a, b) { return b.doneAt - a.doneAt; });
+  const list = document.getElementById('todoHistList');
+  if (!done.length) { list.innerHTML = '<div class="empty">还没有完成的待办，去完成一个吧 💪</div>'; }
+  else {
+    list.innerHTML = done.map(function(it) {
+      const d = new Date(it.doneAt);
+      return '<div class="record-item">' +
+        '<span class="record-time">' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '</span>' +
+        '<span class="record-task">' + (DIM_ICONS[it.dim] || '') + ' ' + escapeHtml(it.text) + (it.isBt ? ' ⚡突破' : '') + '</span>' +
+        '</div>';
+    }).join('');
+  }
+  showModal('todoHistModal');
+}
+
+// ============================================================
+// 维度突破任务（维度经验达阈值 → 突破任务 → 金币 + 称号 + 形象）
+// ============================================================
+const DIM_BT_THRESHOLDS = [100, 300, 600, 1000, 1600];
+const DIM_BT_TITLES = {
+  智: ['智识初开', '学富五车', '博古通今', '智慧如海', '智圣'],
+  体: ['体魄初成', '钢筋铁骨', '龙精虎猛', '金刚不坏', '体圣'],
+  德: ['善念初萌', '德被四方', '厚德载物', '圣德昭彰', '德圣'],
+  美: ['雅意初生', '妙笔生花', '天工开物', '美轮美奂', '美圣'],
+  劳: ['勤勉初行', '心灵手巧', '庖丁解牛', '巧夺天工', '劳圣'],
+  心: ['心镜初明', '心如止水', '明心见性', '大道至简', '心圣']
+};
+const DIM_BT_TASKS = {
+  智: '完成一篇文献精读，并写下 300 字总结',
+  体: '连续 3 天完成运动打卡',
+  德: '做一件帮助他人的事，并记录下来',
+  美: '完成一幅完整的作品（画 / 歌 / 视频皆可）',
+  劳: '完成一次彻底的大扫除 / 整理',
+  心: '连续 3 天冥想 / 正念打卡'
+};
+function loadDimBt() {
+  try { return JSON.parse(localStorage.getItem('dimBt')) || {}; } catch (e) { return {}; }
+}
+function saveDimBt(d) { try { localStorage.setItem('dimBt', JSON.stringify(d)); } catch (e) {} }
+function loadDimBtPending() {
+  try { return JSON.parse(localStorage.getItem('dimBtPending')) || null; } catch (e) { return null; }
+}
+function saveDimBtPending(p) {
+  try { if (p) localStorage.setItem('dimBtPending', JSON.stringify(p)); else localStorage.removeItem('dimBtPending'); } catch (e) {}
+}
+function checkDimBreakthrough() {
+  if (loadDimBtPending()) return;
+  const skills = loadSkills();
+  const bt = loadDimBt();
+  for (const d of ALL_DIMS) {
+    const level = bt[d] || 0;
+    if (level < DIM_BT_THRESHOLDS.length && (skills[d] || 0) >= DIM_BT_THRESHOLDS[level]) {
+      saveDimBtPending({ dim: d, level: level });
+      openDimBtOffer(d, level);
+      return;
+    }
+  }
+}
+function openDimBtOffer(d, level) {
+  document.getElementById('dimBtIcon').textContent = DIM_ICONS[d];
+  document.getElementById('dimBtTitle').textContent = DIM_NAMES[d] + ' · 突破任务';
+  document.getElementById('dimBtText').innerHTML =
+    DIM_ICONS[d] + '「' + DIM_NAMES[d] + '」经验已达 <b>' + DIM_BT_THRESHOLDS[level] + ' 点</b>，触发突破任务！<br>' +
+    '⚔️ 任务：' + escapeHtml(DIM_BT_TASKS[d]) + '<br>' +
+    '🎁 奖励：🪙 +50 金币 · 称号「' + DIM_BT_TITLES[d][level] + '」· ' + DIM_ICONS[d] + '形象升级 ✨';
+  showModal('dimBtModal');
+}
+function acceptDimBt() {
+  const p = loadDimBtPending();
+  if (!p) return;
+  const t = loadTodos();
+  t.items.push({
+    id: t.nextId++, text: DIM_BT_TASKS[p.dim], dim: p.dim,
+    done: false, createdAt: Date.now(), date: todayKey(),
+    isBt: true, btDim: p.dim, btLevel: p.level
+  });
+  saveTodos(t);
+  saveDimBtPending(null);
+  hideModal('dimBtModal');
+  initAudio(); playCoinSound();
+  flashStatus('⚔️ 突破任务已记入记事板：「' + DIM_BT_TASKS[p.dim] + '」完成即得称号');
+  renderTodos();
+  renderPendingCards();
+}
+function laterDimBt() {
+  hideModal('dimBtModal'); // 挂起：待办卡可随时领取
+  renderPendingCards();
+}
+function openDimBtOfferFromCard() {
+  const p = loadDimBtPending();
+  if (p) openDimBtOffer(p.dim, p.level);
+}
+function handleDimBtTodo(it) {
+  const xin = loadXinli();
+  let xp = TODO_REWARD_XP;
+  if (xin.demonic) xp = 50;
+  const skills = loadSkills();
+  skills[it.btDim] = (skills[it.btDim] || 0) + xp;
+  saveSkills(skills);
+  const realm = loadRealm();
+  realm.totalXp = totalXpOf(skills);
+  saveRealm(realm);
+  const bt = loadDimBt();
+  const level = it.btLevel || 0;
+  bt[it.btDim] = level + 1;
+  saveDimBt(bt);
+  addCoins(50);
+  const title = (DIM_BT_TITLES[it.btDim] || [])[level] || '无名侠士';
+  const records = loadRecords();
+  records.push({ type: 'todo', task: '⚡突破·' + DIM_BT_TASKS[it.btDim], dim: it.btDim, xp: xp, coins: 50, isBt: true });
+  saveRecords(records);
+  initAudio(); playBreakthroughSound();
+  showCelebrate(DIM_ICONS[it.btDim], '维度突破！', DIM_ICONS[it.btDim] + '「' + DIM_NAMES[it.btDim] + '」突破至第 <b>' + (level + 1) + '</b> 层！<br>获得称号：<b>「' + title + '」</b> · 🪙 +50 · ' + DIM_ICONS[it.btDim] + '形象升级 ✨');
+  flashStatus('🎓 恭喜获得称号「' + title + '」！' + DIM_ICONS[it.btDim] + ' 形象升级');
+  renderTodos();
+  renderRecords();
+  renderAll();
+  checkDimBreakthrough();
+}
+
+// ============================================================
+// 待办卡（主界面挂起：试炼邀约 / 进行中试炼 / 维度突破待领取）
+// ============================================================
+function renderPendingCards() {
+  const box = document.getElementById('pendingCards');
+  if (!box) return;
+  const ts = loadTrialState();
+  const dp = loadDimBtPending();
+  let html = '';
+  if (dp) {
+    html += '<div class="pcard">' +
+      '<div class="pc-main"><div class="pc-title">' + DIM_ICONS[dp.dim] + ' ' + DIM_NAMES[dp.dim] + '突破任务待领取</div>' +
+      '<div class="pc-sub">完成可得金币 + 称号 + 形象升级</div></div>' +
+      '<button class="mini-btn primary" onclick="openDimBtOfferFromCard()">⚡ 领取</button>' +
+      '</div>';
+  }
+  if (!ts.active && ts.offerPending) {
+    html += '<div class="pcard">' +
+      '<div class="pc-main"><div class="pc-title">⚔️ 一场小试炼在等你（精尽所得）</div>' +
+      '<div class="pc-sub">完成 3 次试炼可突破精上限</div></div>' +
+      '<button class="mini-btn primary" onclick="showTrialOffer()">⚔️ 查看</button>' +
+      '</div>';
+  }
+  if (ts.active) {
+    const remain = ts.active.deadline - Date.now();
+    const warn = remain < 6 * 3600 * 1000;
+    html += '<div class="pcard' + (warn ? ' warn' : '') + '">' +
+      '<div class="pc-main">' +
+      '<div class="pc-title">⚔️ 试炼「' + escapeHtml(ts.active.trial.name) + '」' + (warn ? ' · 即将消散！' : '') + '</div>' +
+      '<div class="pc-sub">' + DIM_ICONS[ts.active.dim] + ' ' + escapeHtml(ts.active.trial.desc) + ' · 进度 ' + (loadTrials().completed || 0) + '/3</div>' +
+      '<div class="pc-cd" id="trialCountdown">剩余 ' + fmtCountdown(remain) + '</div>' +
+      '</div>' +
+      '<button class="mini-btn primary" onclick="openTrialComplete()">✅ 完成</button>' +
+      '<button class="mini-btn" onclick="cancelTrialConfirm()">✕</button>' +
+      '</div>';
+  }
+  box.innerHTML = html;
+}
+function fmtCountdown(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h + ':' + pad2(m) + ':' + pad2(sec);
+}
+function updateTrialCountdown() {
+  const el = document.getElementById('trialCountdown');
+  const ts = loadTrialState();
+  if (!el || !ts.active) return;
+  const remain = ts.active.deadline - Date.now();
+  el.textContent = '剩余 ' + fmtCountdown(remain);
+  if (remain < 6 * 3600 * 1000 && !ts.active.urged) {
+    ts.active.urged = true;
+    saveTrialState(ts);
+    initAudio(); playBeep(523.25, 0.2, 2);
+  }
+}
+
+// 庆祝通用弹窗（复用突破模态）
+function showCelebrate(icon, title, textHtml) {
+  document.getElementById('btIcon').textContent = icon;
+  document.getElementById('btTitle').textContent = title;
+  document.getElementById('btText').innerHTML = textHtml;
+  document.getElementById('btProgress').style.width = '100%';
+  showModal('breakthroughModal');
+}
+
+// ============================================================
+// 快速补录（忘记录时可补，算入当日记录）
+// ============================================================
+function openQuickAdd() {
+  const d = new Date();
+  document.getElementById('qDate').value = dateKeyOf(d);
+  document.getElementById('qTime').value = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  document.getElementById('qMin').value = 30;
+  document.getElementById('qTask').value = '';
+  document.getElementById('qDim').value = '智';
+  // v5三期：HP 自评默认 0（补录不自动建议扣心力，由用户诚实自评）
+  document.getElementById('qXinliDelta').value = 0;
+  document.getElementById('qXinliDeltaV').textContent = '0';
+  showModal('quickModal');
+}
+function saveQuickAdd() {
+  const dateVal = document.getElementById('qDate').value;
+  const timeVal = document.getElementById('qTime').value || '00:00';
+  const minutes = Math.max(1, Math.min(1440, parseInt(document.getElementById('qMin').value, 10) || 30));
+  let task = document.getElementById('qTask').value.trim();
+  const dim = document.getElementById('qDim').value;
+  if (!dateVal) { alert('请选择日期'); return; }
+  if (!task) task = '补录修炼';
+  const dateKey = dateVal;
+  const start = timeVal;
+  const endH = new Date(dateVal + 'T' + timeVal);
+  endH.setMinutes(endH.getMinutes() + minutes);
+  const end = pad2(endH.getHours()) + ':' + pad2(endH.getMinutes());
+  const xin = loadXinli();
+  let xp = minutes; // 补录按高效 100% 记
+  if (xin.demonic) xp = Math.floor(xp / 2);
+  const skills = loadSkills();
+  skills[dim] = (skills[dim] || 0) + xp;
+  saveSkills(skills);
+  const realm = loadRealm();
+  realm.totalXp = totalXpOf(skills);
+  saveRealm(realm);
+  const coins = calcTaskCoins(minutes, 1, realm.totalXp);
+  addCoins(coins);
+
+  // v5三期：HP 自评 —— 补录也带心力自评（诚实面对当时的心境）
+  const xinliDelta = parseInt(document.getElementById('qXinliDelta').value, 10) || 0;
+  if (isFinite(xinliDelta) && xinliDelta !== 0) {
+    xin.value += xinliDelta;
+    saveXinli(xin);
+    checkDevilish();
+  }
+  // v5三期：MP 自动扣 —— 补录当天的修炼同样消耗精力（自动按时长计算）
+  if (dateKey === todayKey()) {
+    const j = loadJing();
+    j.remainingSec -= minutes * 60;
+    saveJing(j);
+    updateJing();
+  }
+
+  const records = loadRecordsByKey(dateKey);
+  records.push({ type: 'task', start: start, end: end, minutes: minutes, seconds: 0, task: task, dim: dim, eff: 1, xp: xp, coins: coins, quick: true, xinliDelta: xinliDelta || 0 });
+  saveRecordsByKey(dateKey, records);
+  hideModal('quickModal');
+  initAudio(); playCoinSound();
+  const xinMsg = xinliDelta !== 0 ? ' · 💙心力' + (xinliDelta > 0 ? '+' : '') + xinliDelta : '';
+  flashStatus('📝 已补录：' + dateKey + ' 「' + task + '」' + minutes + ' 分钟 · ' + DIM_ICONS[dim] + '+' + xp + ' · 🪙+' + coins + xinMsg);
+  renderRecords();
+  renderAll();
+  checkDimBreakthrough();
+}
+
+// ============================================================
+// 反馈键（v5三期：问卷星占位链接，用户后续提供真实问卷）
+// ============================================================
+const FEEDBACK_URL = 'https://www.wjx.cn/'; // TODO: 用户提供真实问卷链接后替换
+function openFeedback() {
+  initAudio(); playCoinSound();
+  window.open(FEEDBACK_URL, '_blank');
+}
+
+// ============================================================
+// 综合渲染 & 初始化
+// ============================================================
+function renderAll() {
+  updateRealmBadge();
+  updateCoinBadge();
+  drawRadar();
+  renderSkillLegend();
+  renderRecords();
+  renderXinli();
+  renderTodos();
+  renderPendingCards();
+  renderPeriodStats();
+}
+
+function init() {
+  // 输入回车 → 识别流程
+  document.getElementById('taskInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); onTaskEnter(); }
+  });
+  // 待办回车 → 记录
+  document.getElementById('todoInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); addTodo(); }
+  });
+
+  restoreActiveSession();
+  updateRealmBadge();
+  updateCoinBadge();
+  updateJing();
+  drawRadar();
+  renderSkillLegend();
+  renderRecords();
+  renderXinli();
+  renderTodos();
+  renderPendingCards();
+  setPeriod('day');
+  maybeTriggerXinliBreakthrough();
+  checkDevilish();
+}
+
+init();
+</script>
+<script>
+// ===== 全屏水印 @stmelthn：满屏斜纹生成 + 低调开关 =====
+(function () {
+  var layer = document.getElementById('wmLayer');
+  if (!layer) return;
+  var TEXT = '@stmelthn';
+  var COLS = 6, ROWS = 8;                 // 6列×8行，旋转后仍铺满全屏
+  var frag = document.createDocumentFragment();
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var s = document.createElement('span');
+      s.className = 'wm-item';
+      s.textContent = TEXT;
+      s.style.left = (c * 18) + '%';
+      s.style.top  = (r * 13) + '%';
+      frag.appendChild(s);
+    }
+  }
+  layer.appendChild(frag);
+
+  var btn = document.getElementById('wmToggle');
+  function apply(v) {
+    layer.classList.toggle('hidden', !v);
+    if (btn) btn.textContent = v ? '水印' : '水印·关';
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('wm_show'); } catch (e) {}
+  apply(saved === null ? true : saved !== '0');   // 默认显示水印（展示版）
+  if (btn) btn.addEventListener('click', function () {
+    var on = !layer.classList.contains('hidden');
+    apply(!on);
+    try { localStorage.setItem('wm_show', on ? '0' : '1'); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
